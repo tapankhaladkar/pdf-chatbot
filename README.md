@@ -62,3 +62,19 @@ picked from one NumPy array, with no vector database. A score measures how close
 topic is, not whether the answer is there: "Do you repair electric scooters?" (not in
 the PDF) scores 0.417, while "Do you take cards?" (in the PDF) scores 0.165. The
 threshold stays at 0.10, which only blocks clearly unrelated questions.
+
+### Stage 4: answer
+
+Run `.venv/bin/python 04_answer.py` (all test questions) or add one question in quotes to
+see the full prompt. Baseline for the ten questions, with Qwen2.5-0.5B-Instruct:
+
+| Result | Count | Questions |
+|---|---|---|
+| Right | 4 | Saturday hours, puncture price, labour guarantee, cheques |
+| Wrong | 1 | E-bike battery: said "Yes" although the passage said no |
+| Made up | 2 | Electric scooters, student discount |
+| Refused, model not called | 3 | France, bread, football |
+
+Finding the right passage does not guarantee a right answer, and the instruction to admit
+not knowing was never followed. Show visitors the passages, and do not trust the model
+unattended.
