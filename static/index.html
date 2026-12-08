@@ -119,9 +119,20 @@ function addAnswer(data) {
 let connection;
 function connect() {
   connection ??= import('https://cdn.jsdelivr.net/npm/@gradio/client@1.17.0/dist/index.min.js')
+    .catch(() => { throw new Error("Couldn't load the chat tool. Check your internet connection and reload."); })
     .then(({ Client }) => Client.connect(parent.location.origin))
     .catch(error => { connection = undefined; throw error; });
   return connection;
+}
+
+// Browser network errors are cryptic, so after a failure ask whether the server is there.
+async function serverIsUp() {
+  try {
+    const url = `${parent.location.origin}/config`;
+    return (await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(3000) })).ok;
+  } catch {
+    return false;
+  }
 }
 
 form.addEventListener('submit', async event => {
@@ -137,7 +148,12 @@ form.addEventListener('submit', async event => {
     const result = await client.predict('/answer', [question]);
     addAnswer(result.data[0]);
   } catch (error) {
-    addBubble(error?.message || 'Something went wrong. Please try again.', 'error');
+    let message = error?.message?.trim() || 'Something went wrong. Please try again.';
+    if (!await serverIsUp()) {
+      connection = undefined; // connect afresh once the server is back
+      message = "Can't reach the chatbot server. Check that app.py is running, then try again.";
+    }
+    addBubble(message, 'error');
   } finally {
     status.textContent = '';
     send.disabled = input.disabled = false;
