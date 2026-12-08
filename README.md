@@ -96,6 +96,41 @@ endpoint with Gradio's JavaScript client, loaded from a CDN (so it needs interne
 Only this computer can connect. Answers took about 2 seconds on an M2 with 8 GB. Model
 and PDF text is inserted as plain text, never as HTML.
 
+### Scorecard on the guide
+
+Run `.venv/bin/python 05_scorecard.py`. It asks the 17 questions in
+`data/guide_questions.json` (12 the chapter answers, 5 it does not) and checks each
+answer for expected words. Baseline with the current settings (threshold 0.10):
+
+| Measure | Keyword check | After reading each answer |
+|---|---|---|
+| Right passage found | 11 of 12 | 11 of 12 |
+| Answer right | 5 of 12 | 7 of 12 |
+| Unanswerable question refused | 0 of 5 | 0 of 5 |
+
+An answer counts as right if following its main instruction would work, even with muddled
+extras. The keyword check missed two such answers (spelling check and watermark).
+
+**Wrong answers (5):**
+
+- *Paste without formatting:* gave Ctrl+Alt+Up, which moves a paragraph.
+- *Default file extension:* said `.docx` (it is `.odt`). The chunk with the answer ranked
+  10th of 139, so the model never saw it. This is the one search miss.
+- *Save as Apple Pages:* said yes; the guide says Writer cannot.
+- *Page numbers:* described how to insert the document title.
+- *Table of contents:* described updating one, not creating it.
+
+**Made up (5 of 5 unanswerable):** pivot table steps, licence prices (LibreOffice is
+free), password steps, double-sided printing steps, and "Paris".
+
+In short, search mostly works and the small model often misreads what it is given.
+
+**Threshold experiment, not applied:** `MIN_SCORE=0.40` refused 4 of the 5 unanswerable
+questions (all but printing, which scores 0.469) and left the answerable results
+unchanged. Ten further questions the chapter answers, checked with search only, all
+scored 0.453 or higher. The 0.40 was chosen after seeing these 17 scores, so expect it to
+do somewhat worse on new questions.
+
 Run the tests with `.venv/bin/pytest -q`.
 
 ## Using your own PDF

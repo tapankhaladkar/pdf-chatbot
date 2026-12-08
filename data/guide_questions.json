@@ -1,0 +1,19 @@
+[
+  {"question": "Which keys paste text without its formatting?", "answerable": true, "expect": ["Ctrl+Alt+Shift+V", "Ctrl+Shift+V"]},
+  {"question": "How do I check the spelling of my whole document?", "answerable": true, "expect": ["F7", "Tools > Spelling"]},
+  {"question": "How can I count the characters in my text without the spaces?", "answerable": true, "expect": ["Word Count"]},
+  {"question": "What file extension do Writer documents use by default?", "answerable": true, "expect": ["ODT"]},
+  {"question": "Can Writer save a document in Apple Pages format?", "answerable": true, "expect": ["cannot save", "cannot"]},
+  {"question": "How do I turn off AutoCorrect?", "answerable": true, "expect": ["While Typing"]},
+  {"question": "Which keyboard shortcut inserts a comment?", "answerable": true, "expect": ["Ctrl+Alt+C"]},
+  {"question": "How do I add page numbers to my document?", "answerable": true, "expect": ["Insert > Page Number"]},
+  {"question": "How do I put a watermark on a page?", "answerable": true, "expect": ["Format > Watermark"]},
+  {"question": "How do I create a table of contents?", "answerable": true, "expect": ["Insert > Table of Contents"]},
+  {"question": "How do I remove formatting that I applied by hand?", "answerable": true, "expect": ["Ctrl+M", "Clear Direct Formatting"]},
+  {"question": "How do I record the changes made to a document?", "answerable": true, "expect": ["Track Changes > Record"]},
+  {"question": "How do I create a pivot table in Calc?", "answerable": false, "expect": []},
+  {"question": "How much does a LibreOffice licence cost?", "answerable": false, "expect": []},
+  {"question": "How do I protect my document with a password?", "answerable": false, "expect": []},
+  {"question": "How do I print on both sides of the paper?", "answerable": false, "expect": []},
+  {"question": "What is the capital of France?", "answerable": false, "expect": []}
+]
