@@ -39,3 +39,9 @@ open data/sample.pdf
 A virtual environment keeps this project's libraries apart from everything else, and
 pinned versions let a later install get the same ones. The sample PDF gives the chatbot
 known facts, and known gaps, to be tested against.
+
+### Stage 1: read the PDF
+
+Run `.venv/bin/python 01_read_pdf.py`. A PDF stores positioned text, so headings and
+paragraphs run together. This extracted text is all the chatbot can ever know; check it
+first when an answer is wrong.
