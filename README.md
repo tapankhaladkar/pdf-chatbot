@@ -78,3 +78,22 @@ see the full prompt. Baseline for the ten questions, with Qwen2.5-0.5B-Instruct:
 Finding the right passage does not guarantee a right answer, and the instruction to admit
 not knowing was never followed. Show visitors the passages, and do not trust the model
 unattended.
+
+### Stage 5: website
+
+Run `.venv/bin/python app.py`, open <http://127.0.0.1:7860>, and press Ctrl+C to stop.
+Gradio serves the page and queues requests one at a time; the page calls the `answer`
+endpoint with Gradio's JavaScript client, loaded from a CDN (so it needs internet).
+Only this computer can connect. Answers took about 2 seconds on an M2 with 8 GB. Model
+and PDF text is inserted as plain text, never as HTML.
+
+Run the tests with `.venv/bin/pytest -q`.
+
+## Using your own PDF
+
+Put a text PDF (not a scan) with nothing confidential in `data/private/`, which Git
+ignores, then set `PDF_PATH` for any stage or the app:
+
+```bash
+PDF_PATH=data/private/your-file.pdf .venv/bin/python app.py
+```

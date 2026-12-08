@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbour Lane Bicycle Repairs</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.6 system-ui, sans-serif; color: #1d2b3a; background: #f7f9fb; }
+  header, main, footer { max-width: 860px; margin: auto; padding: 24px; }
+  header { font-weight: 700; font-size: 20px; border-bottom: 1px solid #dbe2ea; }
+  h1 { font-size: 40px; line-height: 1.15; max-width: 560px; }
+  .cards { display: flex; flex-wrap: wrap; gap: 16px; margin: 32px 0; }
+  .card { flex: 1 1 220px; padding: 20px; background: #e8eef5; border-radius: 10px; }
+  footer { font-size: 13px; color: #5b6b7c; padding-bottom: 100px; }
+  [hidden] { display: none !important; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; padding: 10px 16px;
+           background: #14507a; color: #fff; }
+  button:disabled { opacity: .55; cursor: wait; }
+  #toggle { position: fixed; right: 20px; bottom: 20px; border-radius: 30px; }
+  #panel { position: fixed; right: 20px; bottom: 80px; width: 370px; max-width: calc(100vw - 40px);
+           height: 480px; max-height: calc(100vh - 100px); display: flex; flex-direction: column;
+           background: #fff; border: 1px solid #dbe2ea; border-radius: 12px; overflow: hidden;
+           box-shadow: 0 8px 30px #0002; }
+  .title { display: flex; justify-content: space-between; align-items: center;
+           padding: 10px 14px; background: #14507a; color: #fff; }
+  .title button { padding: 0 8px; font-size: 22px; }
+  #messages { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; }
+  .bubble { padding: 10px; margin-bottom: 10px; border-radius: 8px; background: #eef2f6;
+            white-space: pre-wrap; overflow-wrap: anywhere; }
+  .user { background: #d8e8f5; margin-left: 30px; }
+  .error { background: #fdecea; color: #8a1c14; }
+  details { margin-top: 8px; font-size: 13px; }
+  blockquote { margin: 4px 0 10px; padding-left: 10px; border-left: 3px solid #b8c6d6; }
+  #status { margin: 0; padding: 0 14px; font-size: 13px; color: #5b6b7c; }
+  form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #dbe2ea; }
+  input { flex: 1; min-width: 0; font: inherit; padding: 8px; border: 1px solid #9fb0c2;
+          border-radius: 6px; }
+</style>
+</head>
+<body>
+<header>Harbour Lane Bicycle Repairs</header>
+<main>
+  <p>INDEPENDENT BICYCLE WORKSHOP · BRISTOL</p>
+  <h1>Keeping your everyday bike on the road.</h1>
+  <p>Repairs and servicing for road, hybrid, mountain, folding, cargo and children's bikes.</p>
+  <div class="cards">
+    <div class="card"><h2>Open</h2><p>Tuesday to Friday 08:30–17:30<br>Saturday 09:00–15:00</p></div>
+    <div class="card"><h2>Visit</h2><p>14 Harbour Lane, Bristol<br>0117 496 0123</p></div>
+    <div class="card"><h2>Ask</h2><p>Questions about prices or policies? Use the chat button.</p></div>
+  </div>
+</main>
+<footer>Demonstration website for a fictional business.</footer>
+
+<button id="toggle" type="button" aria-expanded="false" aria-controls="panel">Ask a question</button>
+<section id="panel" role="dialog" aria-labelledby="panel-title" hidden>
+  <div class="title">
+    <strong id="panel-title">Ask Harbour Lane</strong>
+    <button id="close" type="button" aria-label="Close chat">×</button>
+  </div>
+  <div id="messages" role="log" aria-live="polite">
+    <div class="bubble">Hello! Ask about the workshop. AI answers can be wrong, so check the passages below each one.</div>
+  </div>
+  <p id="status" role="status"></p>
+  <form id="form">
+    <input id="question" aria-label="Your question" placeholder="Type your question" maxlength="1000" autocomplete="off" required>
+    <button id="send">Send</button>
+  </form>
+</section>
+
+<script type="module">
+const panel = document.querySelector('#panel');
+const toggle = document.querySelector('#toggle');
+const form = document.querySelector('#form');
+const input = document.querySelector('#question');
+const send = document.querySelector('#send');
+const messages = document.querySelector('#messages');
+const status = document.querySelector('#status');
+
+function setOpen(open) {
+  panel.hidden = !open;
+  toggle.setAttribute('aria-expanded', String(open));
+  (open ? input : toggle).focus();
+}
+toggle.addEventListener('click', () => setOpen(panel.hidden));
+document.querySelector('#close').addEventListener('click', () => setOpen(false));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !panel.hidden) setOpen(false);
+});
+
+// textContent shows text exactly as written; it is never run as HTML.
+function element(tag, text, className = '') {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  node.className = className;
+  return node;
+}
+function addBubble(text, kind) {
+  const bubble = element('div', text, `bubble ${kind}`);
+  messages.append(bubble);
+  messages.scrollTop = messages.scrollHeight;
+  return bubble;
+}
+function addAnswer(data) {
+  const bubble = addBubble(data.answer, 'assistant');
+  if (data.sources.length) {
+    const details = document.createElement('details');
+    details.append(element('summary', 'Passages used'));
+    for (const source of data.sources) {
+      details.append(element('strong', `PDF page ${source.page}`), element('blockquote', source.text));
+    }
+    bubble.append(details);
+  }
+  // Show the start of the answer, not the end of its passages.
+  bubble.scrollIntoView({ block: 'nearest' });
+}
+
+// Load Gradio's client on first use, so the page still works if the download fails.
+let connection;
+function connect() {
+  connection ??= import('https://cdn.jsdelivr.net/npm/@gradio/client@1.17.0/dist/index.min.js')
+    .then(({ Client }) => Client.connect(parent.location.origin))
+    .catch(error => { connection = undefined; throw error; });
+  return connection;
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const question = input.value.trim();
+  if (!question || send.disabled) return;
+  send.disabled = input.disabled = true;
+  addBubble(question, 'user');
+  input.value = '';
+  status.textContent = 'Thinking…';
+  try {
+    const client = await connect();
+    const result = await client.predict('/answer', [question]);
+    addAnswer(result.data[0]);
+  } catch (error) {
+    addBubble(error?.message || 'Something went wrong. Please try again.', 'error');
+  } finally {
+    status.textContent = '';
+    send.disabled = input.disabled = false;
+    if (!panel.hidden) input.focus();
+  }
+});
+</script>
+</body>
+</html>

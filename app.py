@@ -1,0 +1,69 @@
+"""Stage 5: serve the demo website and connect its chat panel to the chatbot.
+
+Gradio does the web serving. The page in static/index.html is shown inside it, and
+calls the "answer" endpoint defined here.
+"""
+import html
+import os
+import sys
+
+import gradio as gr
+
+from rag import PROJECT, Answerer, Searcher, answer_question, read_settings
+
+# Hides Gradio's own layout so that only the website shows.
+CSS = """
+.gradio-container {max-width: none !important; padding: 0 !important; margin: 0 !important;}
+main.fillable, .html-container, .wrap, .block {padding: 0 !important; gap: 0 !important;}
+footer {display: none !important;}
+"""
+
+
+def safe_respond(respond, question: str) -> dict:
+    """Turn a bad-question error into one that the browser is allowed to see."""
+    try:
+        return respond(question)
+    except ValueError as error:
+        raise gr.Error(str(error)) from error
+
+
+def build_demo(respond, website: str) -> gr.Blocks:
+    """`respond` takes a question and returns {"answer": ..., "sources": [...]}."""
+    with gr.Blocks(title="Harbour Lane Bicycle Repairs", css=CSS,
+                   analytics_enabled=False) as demo:
+        # A frame keeps the website's styles and scripts apart from Gradio's.
+        gr.HTML('<iframe title="Harbour Lane website" '
+                'style="width:100%;height:100vh;border:0;display:block" '
+                f'srcdoc="{html.escape(website, quote=True)}"></iframe>')
+        # Invisible controls: they exist only to define the endpoint the page calls.
+        question = gr.Textbox(visible=False)
+        result = gr.JSON(visible=False)
+        submit = gr.Button(visible=False)
+        submit.click(lambda text: safe_respond(respond, text), inputs=question,
+                     outputs=result, api_name="answer", concurrency_limit=1)
+    # One answer at a time; up to 16 people can wait.
+    demo.queue(max_size=16)
+    return demo
+
+
+def main() -> None:
+    try:
+        settings = read_settings(os.environ)
+        searcher = Searcher(settings)
+    except ValueError as error:
+        sys.exit(f"Error: {error}")
+    print(f"Loaded {len(searcher.chunks)} chunks from {settings.pdf_path.name}.")
+    answerer = Answerer(settings)
+
+    def respond(question: str) -> dict:
+        return answer_question(question, searcher.retrieve, answerer.generate)
+
+    website = (PROJECT / "static" / "index.html").read_text(encoding="utf-8")
+    # 127.0.0.1 means only this computer can connect.
+    build_demo(respond, website).launch(
+        server_name="127.0.0.1", server_port=7860, show_error=False,
+    )
+
+
+if __name__ == "__main__":
+    main()

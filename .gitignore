@@ -9,3 +9,6 @@ __pycache__/
 data/private/
 *.pdf
 !data/sample.pdf
+
+# Local tool settings
+.claude/
