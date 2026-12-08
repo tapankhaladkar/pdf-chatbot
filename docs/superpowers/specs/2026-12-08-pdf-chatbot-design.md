@@ -77,6 +77,8 @@ We stop after each one so you can run it and ask questions, then commit it.
 ## Changes from the article
 
 - Chunks are cut from the original text, so capitals and punctuation survive.
+- Cuts fall between words, so a chunk may hold slightly fewer than 180 tokens and share
+  slightly fewer than 30 (agreed at stage 2).
 - The server listens on `127.0.0.1` only.
 - Runs on the CPU by default (`MODEL_DEVICE` can override).
 - The threshold starts at 0.10; we choose the final value from stage 3's scores.

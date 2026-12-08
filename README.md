@@ -45,3 +45,11 @@ known facts, and known gaps, to be tested against.
 Run `.venv/bin/python 01_read_pdf.py`. A PDF stores positioned text, so headings and
 paragraphs run together. This extracted text is all the chatbot can ever know; check it
 first when an answer is wrong.
+
+### Stage 2: split into chunks
+
+Run `.venv/bin/python 02_chunk.py`. Models read tokens (pieces of words). Rebuilding
+text from this search model's tokens lowercases it and adds odd spaces, so we only use
+tokens to find where to cut, then copy the original text. Chunks hold up to 180 tokens,
+share up to 30 with their neighbour, and are cut between words. A short last chunk can
+be mostly repetition.
