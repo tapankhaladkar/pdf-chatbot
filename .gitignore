@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+.DS_Store
+.superpowers/
+
+# Your own documents never go into Git
+data/private/
+*.pdf
+!data/sample.pdf

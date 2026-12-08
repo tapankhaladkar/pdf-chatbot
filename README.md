@@ -1,0 +1,41 @@
+# PDF chatbot
+
+A small learning project: a local website whose chat button answers questions from a PDF
+(retrieval-augmented generation). It is built in stages, each of which you can run.
+
+Based on the design in Thomas Reid's article
+[Build a PDF Chatbot for Your Website with Gradio and Hugging Face ZeroGPU](https://towardsdatascience.com/build-a-pdf-chatbot-for-your-website-with-gradio-and-hugging-face-zerogpu/).
+The code, page and sample content here are written separately.
+
+The sample business, Harbour Lane Bicycle Repairs, is invented.
+
+## Setup (macOS, Python 3.11)
+
+```bash
+python3.11 -m venv .venv
+```
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+```
+
+```bash
+.venv/bin/python scripts/make_sample_pdf.py
+```
+
+```bash
+open data/sample.pdf
+```
+
+## Documents
+
+- [Design](docs/superpowers/specs/2026-12-08-pdf-chatbot-design.md)
+- [Build plan](docs/superpowers/plans/2026-12-08-pdf-chatbot.md)
+
+## What each stage taught
+
+### Stage 0: setup
+
+A virtual environment keeps this project's libraries apart from everything else, and
+pinned versions let a later install get the same ones. The sample PDF gives the chatbot
+known facts, and known gaps, to be tested against.
