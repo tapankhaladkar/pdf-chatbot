@@ -53,3 +53,12 @@ text from this search model's tokens lowercases it and adds odd spaces, so we on
 tokens to find where to cut, then copy the original text. Chunks hold up to 180 tokens,
 share up to 30 with their neighbour, and are cut between words. A short last chunk can
 be mostly repetition.
+
+### Stage 3: search
+
+Run `.venv/bin/python 03_search.py` (all test questions) or add one question in quotes.
+Each chunk and question becomes an embedding; the closest chunks by similarity are
+picked from one NumPy array, with no vector database. A score measures how close the
+topic is, not whether the answer is there: "Do you repair electric scooters?" (not in
+the PDF) scores 0.417, while "Do you take cards?" (in the PDF) scores 0.165. The
+threshold stays at 0.10, which only blocks clearly unrelated questions.

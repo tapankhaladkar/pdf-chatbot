@@ -3,6 +3,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 from pypdf import PdfReader
 
 PROJECT = Path(__file__).resolve().parent
@@ -10,6 +11,7 @@ MAX_PAGES = 100
 EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 CHUNK_TOKENS = 180
 OVERLAP_TOKENS = 30
+MAX_MATCHES = 3
 
 
 # --- Settings -------------------------------------------------------------
@@ -114,3 +116,53 @@ def build_chunks(pages: list[tuple[int, str]], tokenizer) -> list[dict]:
         for number, text in pages
         for chunk in split_text(text, tokenizer)
     ]
+
+
+# --- Stage 3: search ------------------------------------------------------
+
+def select_matches(vectors: np.ndarray, query: np.ndarray, cutoff: float,
+                   limit: int = MAX_MATCHES) -> list[int]:
+    """Indexes of the rows most similar to the query, best first.
+
+    All vectors have length 1, so the dot product is the cosine similarity:
+    1 means same direction, around 0 means unrelated.
+    """
+    scores = vectors @ query
+    best_first = np.argsort(-scores, kind="stable")
+    return [int(i) for i in best_first if scores[i] >= cutoff][:limit]
+
+
+def load_embedder(threads: int):
+    """Load the search model. Imported here so that tests start quickly."""
+    import torch
+    from sentence_transformers import SentenceTransformer
+
+    torch.set_num_threads(threads)
+    return SentenceTransformer(EMBED_MODEL, device="cpu")
+
+
+class Searcher:
+    """Turns the PDF into vectors once, then compares each question with them."""
+
+    def __init__(self, settings: Settings, embedder=None):
+        self.min_score = settings.min_score
+        self.embedder = embedder if embedder is not None else load_embedder(settings.threads)
+        pages, self.blank_pages = read_pages(settings.pdf_path)
+        self.chunks = build_chunks(pages, self.embedder.tokenizer)
+        # One row per chunk. This array is the whole "vector database".
+        self.vectors = self.embedder.encode(
+            [chunk["text"] for chunk in self.chunks],
+            normalize_embeddings=True, show_progress_bar=False,
+        )
+
+    def _embed_question(self, question: str) -> np.ndarray:
+        return self.embedder.encode(question, normalize_embeddings=True, show_progress_bar=False)
+
+    def scores(self, question: str) -> np.ndarray:
+        """Similarity of the question to every chunk, in chunk order."""
+        return self.vectors @ self._embed_question(question)
+
+    def retrieve(self, question: str) -> list[dict]:
+        """The best chunks that reach the threshold, best first."""
+        indexes = select_matches(self.vectors, self._embed_question(question), self.min_score)
+        return [self.chunks[i] for i in indexes]
