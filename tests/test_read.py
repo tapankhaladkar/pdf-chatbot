@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 from fpdf import FPDF
+from pypdf import PdfWriter
 
 from rag import read_pages, read_settings
 
@@ -49,9 +50,44 @@ def test_over_100_pages(tmp_path):
         read_pages(path)
 
 
+def label_pages(path, **label):
+    """Give a PDF's pages their own numbering, as books often do."""
+    writer = PdfWriter(clone_from=path)
+    writer.set_page_label(0, len(writer.pages) - 1, **label)
+    writer.write(path)
+    return path
+
+
+def test_pages_are_numbered_by_their_labels(tmp_path):
+    path = make_pdf(tmp_path / "chapter.pdf", ["One", "", "Three"])
+    label_pages(path, style="/D", start=53)
+    assert read_pages(path) == ([(53, "One"), (55, "Three")], [54])
+
+
+def test_labels_that_are_not_numbers_are_kept_as_written(tmp_path):
+    path = make_pdf(tmp_path / "preface.pdf", ["One", "Two"])
+    label_pages(path, style="/r")
+    assert read_pages(path)[0] == [("i", "One"), ("ii", "Two")]
+
+
+def test_repeated_labels_fall_back_to_positions(tmp_path):
+    path = make_pdf(tmp_path / "repeats.pdf", ["One", "Two"])
+    writer = PdfWriter(clone_from=path)
+    for index in (0, 1):
+        writer.set_page_label(index, index, style="/D", start=1)
+    writer.write(path)
+    assert read_pages(path)[0] == [(1, "One"), (2, "Two")]
+
+
+def test_default_guide_is_the_committed_chapter():
+    pages, blank = read_pages(read_settings({}).pdf_path)
+    assert [number for number, _ in pages] == list(range(53, 96))
+    assert blank == []
+
+
 def test_settings_defaults():
     settings = read_settings({})
-    assert settings.pdf_path == PROJECT / "data" / "sample.pdf"
+    assert settings.pdf_path == PROJECT / "data" / "guide.pdf"
     assert settings.min_score == 0.10
     assert settings.device == "cpu"
     assert settings.threads == 4

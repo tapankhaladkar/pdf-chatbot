@@ -1,6 +1,6 @@
 import pytest
 
-from rag import UNKNOWN, answer_question, build_messages, clean_question
+from rag import SYSTEM_PROMPT, UNKNOWN, answer_question, build_messages, clean_question
 
 SOURCES = [{"page": 1, "text": "Open on Saturday."}, {"page": 2, "text": "Puncture GBP 12."}]
 
@@ -35,3 +35,10 @@ def test_messages_contain_sources():
     assert UNKNOWN in system["content"]
     for expected in ["Open on Saturday.", "Puncture GBP 12.", "page 1", "page 2", "How much?"]:
         assert expected in user["content"]
+
+
+def test_wording_is_about_the_guide():
+    assert UNKNOWN == "I couldn't find that in the guide. Please check the guide itself."
+    for text in (UNKNOWN, SYSTEM_PROMPT):
+        assert "business" not in text.lower()
+    assert "user guide" in SYSTEM_PROMPT

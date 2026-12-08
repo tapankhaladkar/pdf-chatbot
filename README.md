@@ -3,11 +3,18 @@
 A small learning project: a local website whose chat button answers questions from a PDF
 (retrieval-augmented generation). It is built in stages, each of which you can run.
 
+It answers from chapter 2, "Getting Started with Writer", of the LibreOffice Getting
+Started Guide 26.2 ([credit and licence](data/LICENSE-guide.md)). This is an unofficial
+demo, not affiliated with LibreOffice or The Document Foundation.
+
 Based on the design in Thomas Reid's article
 [Build a PDF Chatbot for Your Website with Gradio and Hugging Face ZeroGPU](https://towardsdatascience.com/build-a-pdf-chatbot-for-your-website-with-gradio-and-hugging-face-zerogpu/).
 The code, page and sample content here are written separately.
 
-The sample business, Harbour Lane Bicycle Repairs, is invented.
+Stages 0 to 5 were first built on a three-page sample for an invented business, Harbour
+Lane Bicycle Repairs. To repeat them on it, with its test questions and the results
+recorded below, start each command with `PDF_PATH=data/sample.pdf`. Without it, every
+stage reads the guide (the questions in `data/questions.json` are about the sample).
 
 ## Setup (macOS, Python 3.11)
 
@@ -31,6 +38,8 @@ open data/sample.pdf
 
 - [Design](docs/superpowers/specs/2026-12-08-pdf-chatbot-design.md)
 - [Build plan](docs/superpowers/plans/2026-12-08-pdf-chatbot.md)
+- [Hosting design](docs/superpowers/specs/2026-12-08-hosted-guide-chatbot-design.md)
+- [Hosting plan](docs/superpowers/plans/2026-12-08-hosted-guide-chatbot.md)
 
 ## What each stage taught
 

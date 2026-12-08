@@ -1,7 +1,10 @@
+import re
+
 import gradio as gr
 import pytest
 
 from app import build_demo, safe_respond
+from rag import PROJECT
 
 
 def test_answer_endpoint_registered():
@@ -22,3 +25,30 @@ def test_bad_question_becomes_a_visible_error():
 
     with pytest.raises(gr.Error, match="Please enter a question."):
         safe_respond(respond, "")
+
+
+def test_page_title():
+    demo = build_demo(lambda question: {}, "<p></p>")
+    assert demo.config["title"] == "Writer Guide Chat (unofficial demo)"
+
+
+def test_website_credits_the_guide_and_warns_visitors():
+    page = " ".join((PROJECT / "static" / "index.html").read_text(encoding="utf-8").split())
+    for required in [
+        "Unofficial demo",
+        "not affiliated with LibreOffice or The Document Foundation",
+        "LibreOffice Documentation Team",
+        "https://creativecommons.org/licenses/by/4.0/",
+        "images removed",
+        "can be wrong",
+    ]:
+        assert required in page
+    for old in ["Harbour", "Bicycle", "business", "PDF page"]:
+        assert old not in page
+
+
+def test_links_open_outside_the_frame():
+    page = (PROJECT / "static" / "index.html").read_text(encoding="utf-8")
+    links = re.findall(r"<a [^>]*>", page)
+    assert links
+    assert all('target="_blank"' in link and 'rel="noopener"' in link for link in links)

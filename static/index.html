@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Harbour Lane Bicycle Repairs</title>
+<title>Writer Guide Chat (unofficial demo)</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.6 system-ui, sans-serif; color: #1d2b3a; background: #f7f9fb; }
@@ -13,6 +13,8 @@
   .cards { display: flex; flex-wrap: wrap; gap: 16px; margin: 32px 0; }
   .card { flex: 1 1 220px; padding: 20px; background: #e8eef5; border-radius: 10px; }
   footer { font-size: 13px; color: #5b6b7c; padding-bottom: 100px; }
+  a { color: #14507a; }
+  .notice { padding: 8px 12px; background: #fff4d6; border-radius: 8px; }
   [hidden] { display: none !important; }
   button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; padding: 10px 16px;
            background: #14507a; color: #fff; }
@@ -39,27 +41,35 @@
 </style>
 </head>
 <body>
-<header>Harbour Lane Bicycle Repairs</header>
+<header>Writer Guide Chat</header>
 <main>
-  <p>INDEPENDENT BICYCLE WORKSHOP · BRISTOL</p>
-  <h1>Keeping your everyday bike on the road.</h1>
-  <p>Repairs and servicing for road, hybrid, mountain, folding, cargo and children's bikes.</p>
+  <p class="notice"><strong>Unofficial demo</strong>, not affiliated with LibreOffice or The Document Foundation.</p>
+  <h1>Ask about one chapter of the Writer guide.</h1>
+  <p>The chatbot searches the chapter “Getting Started with Writer” and has a small AI model answer
+     from the passages it finds. <strong>Answers can be wrong</strong>, so check them against
+     “Passages used” and the guide itself.</p>
   <div class="cards">
-    <div class="card"><h2>Open</h2><p>Tuesday to Friday 08:30–17:30<br>Saturday 09:00–15:00</p></div>
-    <div class="card"><h2>Visit</h2><p>14 Harbour Lane, Bristol<br>0117 496 0123</p></div>
-    <div class="card"><h2>Ask</h2><p>Questions about prices or policies? Use the chat button.</p></div>
+    <div class="card"><h2>Try asking</h2><p>How do I find and replace text?<br>What does the Navigator do?</p></div>
+    <div class="card"><h2>Covers</h2><p>Only Writer basics from chapter 2. Not Calc, Impress or the rest of the book.</p></div>
+    <div class="card"><h2>Sources</h2><p>Each answer lists the passages used, with the book’s page numbers.</p></div>
   </div>
 </main>
-<footer>Demonstration website for a fictional business.</footer>
+<footer>
+  Text from chapter 2 of the
+  <a href="https://books.libreoffice.org/en/" target="_blank" rel="noopener">Getting Started Guide 26.2</a>,
+  © 2026 LibreOffice Documentation Team and contributors, used under
+  <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+  Changes: one chapter extracted, images removed.
+</footer>
 
 <button id="toggle" type="button" aria-expanded="false" aria-controls="panel">Ask a question</button>
 <section id="panel" role="dialog" aria-labelledby="panel-title" hidden>
   <div class="title">
-    <strong id="panel-title">Ask Harbour Lane</strong>
+    <strong id="panel-title">Ask the Writer guide</strong>
     <button id="close" type="button" aria-label="Close chat">×</button>
   </div>
   <div id="messages" role="log" aria-live="polite">
-    <div class="bubble">Hello! Ask about the workshop. AI answers can be wrong, so check the passages below each one.</div>
+    <div class="bubble">Hello! Ask about getting started with Writer. AI answers can be wrong, so check the passages below each one.</div>
   </div>
   <p id="status" role="status"></p>
   <form id="form">
@@ -107,7 +117,7 @@ function addAnswer(data) {
     const details = document.createElement('details');
     details.append(element('summary', 'Passages used'));
     for (const source of data.sources) {
-      details.append(element('strong', `PDF page ${source.page}`), element('blockquote', source.text));
+      details.append(element('strong', `Page ${source.page}`), element('blockquote', source.text));
     }
     bubble.append(details);
   }

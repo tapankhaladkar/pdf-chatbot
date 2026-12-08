@@ -17,6 +17,11 @@ def test_keeps_the_inclusive_range(book, tmp_path):
     assert texts == ["Page 2", "Page 3", "Page 4"]
 
 
+def test_pages_keep_their_numbers_from_the_book(book, tmp_path):
+    cut_pages(book, 2, 4, tmp_path / "chapter.pdf")
+    assert PdfReader(tmp_path / "chapter.pdf").page_labels == ["2", "3", "4"]
+
+
 def test_images_are_left_out(tmp_path):
     from fpdf import FPDF
     from PIL import Image

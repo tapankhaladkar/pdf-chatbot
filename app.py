@@ -30,10 +30,10 @@ def safe_respond(respond, question: str) -> dict:
 def build_demo(respond, website: str) -> gr.Blocks:
     """`respond` takes a question and returns {"answer": ..., "sources": [...]}."""
     # fill_width removes Gradio's 1280-pixel limit on wide screens.
-    with gr.Blocks(title="Harbour Lane Bicycle Repairs", css=CSS, fill_width=True,
+    with gr.Blocks(title="Writer Guide Chat (unofficial demo)", css=CSS, fill_width=True,
                    analytics_enabled=False) as demo:
         # A frame keeps the website's styles and scripts apart from Gradio's.
-        gr.HTML('<iframe title="Harbour Lane website" '
+        gr.HTML('<iframe title="Writer Guide Chat website" '
                 'style="width:100%;height:100vh;border:0;display:block" '
                 f'srcdoc="{html.escape(website, quote=True)}"></iframe>')
         # Invisible controls: they exist only to define the endpoint the page calls.

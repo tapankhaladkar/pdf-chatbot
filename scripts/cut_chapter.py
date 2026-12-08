@@ -28,9 +28,14 @@ def cut_pages(source: Path, first: int, last: int, output: Path) -> int:
     total = len(reader.pages)
     if not 1 <= first <= last <= total:
         raise ValueError(f"Cannot take pages {first} to {last}: {source} has {total} pages.")
+    # The number printed on the first page, if the book labels its pages with digits.
+    label = reader.page_labels[first - 1]
     writer = PdfWriter()
     for index in range(first - 1, last):
         writer.add_page(reader.pages[index])
+    writer.set_page_label(
+        0, last - first, style="/D", start=int(label) if label.isdecimal() else first,
+    )
     # Search only reads text. Leaving images out also avoids copying every picture in a
     # book whose pages share one image list.
     writer.remove_images()

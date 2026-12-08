@@ -22,6 +22,7 @@ the Creative Commons Attribution License, version 4.0 or later. This project use
 - Only chapter 2, "Getting Started with Writer", is included: pages 53–95 of the book's PDF.
 - All images are removed. The text is unchanged, so it still mentions figures that are no
   longer there.
+- Pages are labelled with their numbers in the book (53–95).
 
 Made with `scripts/cut_chapter.py`.
 
