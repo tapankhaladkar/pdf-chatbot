@@ -133,6 +133,12 @@ do somewhat worse on new questions.
 
 Run the tests with `.venv/bin/pytest -q`.
 
+## Licences
+
+The code is under the MIT licence ([LICENSE](LICENSE)). `data/guide.pdf` is a chapter of
+the LibreOffice Getting Started Guide, used under CC BY 4.0 with credit to its authors
+([details](data/LICENSE-guide.md)); the MIT licence does not apply to it.
+
 ## Using your own PDF
 
 Put a text PDF (not a scan) with nothing confidential in `data/private/`, which Git
