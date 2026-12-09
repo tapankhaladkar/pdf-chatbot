@@ -197,19 +197,29 @@ SYSTEM_PROMPT = (
 )
 
 
+class QuestionError(ValueError):
+    """A problem with the question that its asker can fix, so they may read the message."""
+
+
 def clean_question(question: str) -> str:
     question = question.strip()
     if not 1 <= len(question) <= MAX_QUESTION:
-        raise ValueError(f"Please enter a question of 1 to {MAX_QUESTION} characters.")
+        raise QuestionError(f"Please enter a question of 1 to {MAX_QUESTION} characters.")
     return question
+
+
+def without_markers(text: str) -> str:
+    """Break up `<|...|>`: the model's tokenizer would read it as a real chat marker."""
+    return text.replace("<|", "< |").replace("|>", "| >")
 
 
 def build_messages(question: str, sources: list[dict]) -> list[dict]:
     """The conversation given to the model: the rules, then passages and question."""
     passages = "\n\n".join(
-        f"PASSAGE {number} (page {source['page']}):\n{source['text']}"
+        f"PASSAGE {number} (page {source['page']}):\n{without_markers(source['text'])}"
         for number, source in enumerate(sources, start=1)
     )
+    question = without_markers(question)
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": f"REFERENCE PASSAGES:\n{passages}\n\nQUESTION:\n{question}"},
@@ -239,6 +249,8 @@ def run_model(prompt: str) -> str:
     """Write the reply to one prompt, on the GPU when there is one."""
     import torch
 
+    if "model" not in _loaded:
+        raise RuntimeError("The answer model is not loaded yet.")
     model, tokenizer = _loaded["model"], _loaded["tokenizer"]
     inputs = tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(model.device)
     with torch.inference_mode():
@@ -266,6 +278,8 @@ class Answerer:
         self.model = AutoModelForCausalLM.from_pretrained(CHAT_MODEL, dtype=precision)
         # On a Space this happens here, at start-up, not inside the GPU function.
         self.model.to(settings.device).eval()
+        # run_model reads the model from here, not from this object, so the last
+        # Answerer created is the one that answers.
         _loaded.update(model=self.model, tokenizer=self.tokenizer)
 
     def prompt(self, question: str, sources: list[dict]) -> str:

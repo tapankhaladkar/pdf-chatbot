@@ -9,7 +9,7 @@ import sys
 
 import gradio as gr
 
-from rag import PROJECT, Answerer, Searcher, answer_question, read_settings
+from rag import PROJECT, Answerer, QuestionError, Searcher, answer_question, read_settings
 
 # Hides Gradio's own layout so that only the website shows.
 CSS = """
@@ -20,11 +20,17 @@ footer {display: none !important;}
 
 
 def safe_respond(respond, question: str) -> dict:
-    """Turn a bad-question error into one that the browser is allowed to see."""
+    """Let a visitor read why a question failed, and nothing that might expose internals."""
     try:
         return respond(question)
-    except ValueError as error:
+    except QuestionError as error:
         raise gr.Error(str(error)) from error
+    except Exception as error:
+        # Hugging Face's `spaces` library reports a used-up GPU allowance with its own
+        # exception type, and visitors need to read that. Anything else stays hidden.
+        if type(error).__module__.split(".")[0] == "spaces":
+            raise gr.Error(str(error)) from error
+        raise
 
 
 def build_demo(respond, website: str) -> gr.Blocks:

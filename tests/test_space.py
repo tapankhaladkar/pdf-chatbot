@@ -57,6 +57,12 @@ def test_gpu_requested_for_30_seconds_on_a_space(monkeypatch):
     assert requested == [30]
 
 
+def test_run_model_says_so_when_no_model_is_loaded(monkeypatch):
+    monkeypatch.setattr(rag, "_loaded", {})
+    with pytest.raises(RuntimeError, match="not loaded"):
+        rag.run_model("a prompt")
+
+
 def test_run_model_uses_the_loaded_model(monkeypatch):
     import torch
 
@@ -182,6 +188,7 @@ def test_space_page_credits_the_guide():
         "not affiliated with LibreOffice or The Document Foundation",
         "LibreOffice Documentation Team",
         "https://creativecommons.org/licenses/by/4.0/",
+        "provided as is, without warranties",
         "images removed",
         "can be wrong",
     ]:

@@ -2,6 +2,9 @@
 
     python 03_search.py "How much is a puncture repair?"   one question, every chunk
     python 03_search.py                                    all of data/questions.json
+
+Those questions are about the sample bicycle shop PDF, so run them with
+PDF_PATH=data/sample.pdf MIN_SCORE=0.10 (see README.md).
 """
 import json
 import os

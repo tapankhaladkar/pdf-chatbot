@@ -42,6 +42,9 @@ def cut_pages(source: Path, first: int, last: int, output: Path) -> int:
     # With a shared list, pypdf misses the draw commands on later pages.
     for page in writer.pages:
         _drop_dangling_draws(page)
+    # Removing a picture leaves its transparency mask in the file, unreachable but
+    # still stored. Dropping unreferenced objects removes that last trace of pictures.
+    writer.compress_identical_objects(remove_identicals=False, remove_orphans=True)
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("wb") as handle:

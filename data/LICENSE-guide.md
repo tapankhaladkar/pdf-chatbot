@@ -24,6 +24,9 @@ the Creative Commons Attribution License, version 4.0 or later. This project use
   longer there.
 - Pages are labelled with their numbers in the book (53–95).
 
+The guide is provided as is, without warranties; see the licence's
+[disclaimer of warranties](https://creativecommons.org/licenses/by/4.0/legalcode#s5).
+
 Made with `scripts/cut_chapter.py`.
 
 ## Source

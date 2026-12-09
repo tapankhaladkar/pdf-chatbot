@@ -30,15 +30,17 @@ def test_images_are_left_out(tmp_path):
     pdf.add_page()
     pdf.set_font("Helvetica", size=12)
     pdf.cell(0, 10, "Caption text")
-    pdf.image(Image.new("RGB", (40, 40), "red"), x=10, y=30)
+    pdf.image(Image.new("RGBA", (40, 40), (255, 0, 0, 128)), x=10, y=30)
     pdf.output(str(tmp_path / "pictured.pdf"))
     assert len(PdfReader(tmp_path / "pictured.pdf").pages[0].images) == 1
 
     cut_pages(tmp_path / "pictured.pdf", 1, 1, tmp_path / "plain.pdf")
 
-    page = PdfReader(tmp_path / "plain.pdf").pages[0]
-    assert len(page.images) == 0
-    assert page.extract_text().strip() == "Caption text"
+    reader = PdfReader(tmp_path / "plain.pdf")
+    assert len(reader.pages[0].images) == 0
+    assert reader.pages[0].extract_text().strip() == "Caption text"
+    # Not even an unreferenced copy of the picture is left inside the file.
+    assert b"/Subtype /Image" not in (tmp_path / "plain.pdf").read_bytes()
 
 
 def test_pages_sharing_one_image_list_have_nothing_left_dangling(tmp_path):
@@ -64,6 +66,8 @@ def test_pages_sharing_one_image_list_have_nothing_left_dangling(tmp_path):
         names = page["/Resources"].get("/XObject") or {}
         drawn = [args[0] for args, op in page.get_contents().operations if op == b"Do"]
         assert [name for name in drawn if name not in names] == []
+    # Nothing unreferenced is left behind either: no picture data at all.
+    assert b"/Subtype /Image" not in (tmp_path / "plain.pdf").read_bytes()
 
 
 @pytest.mark.parametrize("first, last", [(0, 2), (4, 2), (2, 9)])

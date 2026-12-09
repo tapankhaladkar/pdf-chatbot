@@ -5,7 +5,8 @@ A small learning project: a local website whose chat button answers questions fr
 
 It answers from chapter 2, "Getting Started with Writer", of the LibreOffice Getting
 Started Guide 26.2 ([credit and licence](data/LICENSE-guide.md)). This is an unofficial
-demo, not affiliated with LibreOffice or The Document Foundation.
+demo, not affiliated with LibreOffice or The Document Foundation. The code is MIT licensed;
+the guide chapter is not, see [Licences](#licences).
 
 Based on the design in Thomas Reid's article
 [Build a PDF Chatbot for Your Website with Gradio and Hugging Face ZeroGPU](https://towardsdatascience.com/build-a-pdf-chatbot-for-your-website-with-gradio-and-hugging-face-zerogpu/).
@@ -132,9 +133,16 @@ scored 0.453 or higher. The 0.40 was chosen after seeing these 17 scores, so exp
 do somewhat worse on new questions. A refusal is the safer mistake: the chatbot says it
 couldn't find the answer instead of inventing one. Set `MIN_SCORE=0.10` to go back.
 
+### The guide chapter
+
+`data/guide.pdf` was cut from the full 540-page book (kept in the ignored `data/private/`)
+with `python scripts/cut_chapter.py SOURCE.pdf 53 95 data/guide.pdf`. The script keeps the
+book's page numbers as PDF page labels, drops the pictures and any trace of them, and
+stops with a clear message if the page range doesn't fit the book.
+
 ### Hosting on a Hugging Face Space
 
-`python scripts/make_space_folder.py` copies exactly seven files into `dist/space`
+`python scripts/make_space_folder.py` (it needs a new or empty `dist/space`) copies exactly seven files into it
 (`app.py`, `rag.py`, the page, the guide chapter with its credit, and the Space's own
 `README.md` and `requirements.txt` from `space/`) and nothing else. On a Space, Hugging
 Face sets `SPACE_ID`: the answer model then runs on the GPU for up to 30 seconds per

@@ -4,7 +4,7 @@ import gradio as gr
 import pytest
 
 from app import build_demo, safe_respond
-from rag import PROJECT
+from rag import PROJECT, QuestionError
 
 
 def test_answer_endpoint_registered():
@@ -21,7 +21,7 @@ def test_website_is_escaped_into_the_frame():
 
 def test_bad_question_becomes_a_visible_error():
     def respond(question):
-        raise ValueError("Please enter a question.")
+        raise QuestionError("Please enter a question.")
 
     with pytest.raises(gr.Error, match="Please enter a question."):
         safe_respond(respond, "")
@@ -60,3 +60,37 @@ def test_gpu_quota_message_reaches_the_visitor_unchanged():
 
     with pytest.raises(gr.Error, match="exceeded your GPU quota. Try again later."):
         safe_respond(respond, "How do I zoom in?")
+
+
+def test_other_value_errors_are_not_shown_to_visitors():
+    def respond(question):
+        raise ValueError("internal path /home/user/x")
+
+    with pytest.raises(ValueError, match="internal path") as caught:
+        safe_respond(respond, "How do I zoom in?")
+    # gr.Error is itself a ValueError, so check the visitor-facing kind was not used.
+    assert not isinstance(caught.value, gr.Error)
+
+
+def test_quota_error_from_the_spaces_library_is_shown():
+    class QuotaExceeded(Exception):
+        pass
+
+    QuotaExceeded.__module__ = "spaces.zero.client"
+
+    def respond(question):
+        raise QuotaExceeded("Your GPU allowance is used up for today.")
+
+    with pytest.raises(gr.Error, match="GPU allowance is used up"):
+        safe_respond(respond, "How do I zoom in?")
+
+
+def test_page_mentions_the_gpu_allowance_when_something_goes_wrong():
+    page = " ".join((PROJECT / "static" / "index.html").read_text(encoding="utf-8").split())
+    assert "daily GPU allowance" in page
+
+
+def test_page_discloses_warranty_and_third_party_script():
+    page = " ".join((PROJECT / "static" / "index.html").read_text(encoding="utf-8").split())
+    assert "provided as is, without warranties" in page
+    assert "cdn.jsdelivr.net" in page

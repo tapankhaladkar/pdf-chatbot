@@ -59,7 +59,9 @@
   <a href="https://books.libreoffice.org/en/" target="_blank" rel="noopener">Getting Started Guide 26.2</a>,
   © 2026 LibreOffice Documentation Team and contributors, used under
   <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
-  Changes: one chapter extracted, images removed.
+  Changes: one chapter extracted, images removed. The guide is provided as is, without warranties
+  (<a href="https://creativecommons.org/licenses/by/4.0/legalcode#s5" target="_blank" rel="noopener">licence disclaimer</a>).
+  The chat loads a script from cdn.jsdelivr.net, which can see your IP address.
 </footer>
 
 <button id="toggle" type="button" aria-expanded="false" aria-controls="panel">Ask a question</button>
@@ -159,7 +161,7 @@ form.addEventListener('submit', async event => {
     addAnswer(result.data[0]);
   } catch (error) {
     // The Gradio client wraps server messages in quote marks; take them off.
-    let message = (error?.message ?? '').trim().replace(/^'([\s\S]*)'$/, '$1') || 'Something went wrong. Please try again.';
+    let message = (error?.message ?? '').trim().replace(/^'([\s\S]*)'$/, '$1') || 'Something went wrong. Please try again later. The free daily GPU allowance may be used up.';
     if (!await serverIsUp()) {
       connection = undefined; // connect afresh once the server is back
       message = "Can't reach the chatbot server. It may be stopped or busy. Please try again in a moment.";

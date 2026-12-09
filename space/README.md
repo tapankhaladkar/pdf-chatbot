@@ -29,7 +29,8 @@ It is a learning project, so expect mistakes, and some questions will be refused
 The text comes from the *Getting Started Guide 26.2*, © 2026 LibreOffice Documentation Team
 and contributors (the full list is in `data/LICENSE-guide.md`), used under the
 [Creative Commons Attribution 4.0 licence](https://creativecommons.org/licenses/by/4.0/).
-Changes: one chapter extracted (pages 53–95), images removed. The book is at
-<https://books.libreoffice.org/en/>.
+Changes: one chapter extracted (pages 53–95), images removed. The guide is provided as is,
+without warranties (see the [licence disclaimer](https://creativecommons.org/licenses/by/4.0/legalcode#s5)).
+The book is at <https://books.libreoffice.org/en/>.
 
 The code is MIT licensed: <https://github.com/tapankhaladkar/pdf-chatbot>.
