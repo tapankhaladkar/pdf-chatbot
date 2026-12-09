@@ -13,8 +13,8 @@ The code, page and sample content here are written separately.
 
 Stages 0 to 5 were first built on a three-page sample for an invented business, Harbour
 Lane Bicycle Repairs. To repeat them on it, with its test questions and the results
-recorded below, start each command with `PDF_PATH=data/sample.pdf`. Without it, every
-stage reads the guide (the questions in `data/questions.json` are about the sample).
+recorded below, start each command with `PDF_PATH=data/sample.pdf MIN_SCORE=0.10`. Without them,
+every stage reads the guide, with a stricter search threshold, (the questions in `data/questions.json` are about the sample).
 
 ## Setup (macOS, Python 3.11)
 
@@ -70,7 +70,7 @@ Each chunk and question becomes an embedding; the closest chunks by similarity a
 picked from one NumPy array, with no vector database. A score measures how close the
 topic is, not whether the answer is there: "Do you repair electric scooters?" (not in
 the PDF) scores 0.417, while "Do you take cards?" (in the PDF) scores 0.165. The
-threshold stays at 0.10, which only blocks clearly unrelated questions.
+threshold stayed at 0.10 for the sample, which only blocks clearly unrelated questions.
 
 ### Stage 4: answer
 
@@ -100,7 +100,7 @@ and PDF text is inserted as plain text, never as HTML.
 
 Run `.venv/bin/python 05_scorecard.py`. It asks the 17 questions in
 `data/guide_questions.json` (12 the chapter answers, 5 it does not) and checks each
-answer for expected words. Baseline with the current settings (threshold 0.10):
+answer for expected words. Baseline before the threshold change (0.10):
 
 | Measure | Keyword check | After reading each answer |
 |---|---|---|
@@ -125,11 +125,21 @@ free), password steps, double-sided printing steps, and "Paris".
 
 In short, search mostly works and the small model often misreads what it is given.
 
-**Threshold experiment, not applied:** `MIN_SCORE=0.40` refused 4 of the 5 unanswerable
-questions (all but printing, which scores 0.469) and left the answerable results
+**Threshold raised to 0.40 (the default now):** it refuses 4 of the 5 unanswerable
+questions (all but printing, which scores 0.469) and leaves every answerable result
 unchanged. Ten further questions the chapter answers, checked with search only, all
 scored 0.453 or higher. The 0.40 was chosen after seeing these 17 scores, so expect it to
-do somewhat worse on new questions.
+do somewhat worse on new questions. A refusal is the safer mistake: the chatbot says it
+couldn't find the answer instead of inventing one. Set `MIN_SCORE=0.10` to go back.
+
+### Hosting on a Hugging Face Space
+
+`python scripts/make_space_folder.py` copies exactly seven files into `dist/space`
+(`app.py`, `rag.py`, the page, the guide chapter with its credit, and the Space's own
+`README.md` and `requirements.txt` from `space/`) and nothing else. On a Space, Hugging
+Face sets `SPACE_ID`: the answer model then runs on the GPU for up to 30 seconds per
+question, and the server address is left to Hugging Face. On your own computer
+nothing changes. The GPU path can only be tested on a real Space.
 
 Run the tests with `.venv/bin/pytest -q`.
 

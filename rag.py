@@ -1,4 +1,5 @@
 """The chatbot's logic. It grows one stage at a time."""
+import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,7 +31,7 @@ class Settings:
 
 def read_settings(env: Mapping[str, str]) -> Settings:
     """Build settings from environment variables, filling in defaults."""
-    raw_score = env.get("MIN_SCORE", "0.10")
+    raw_score = env.get("MIN_SCORE", "0.40")
     try:
         min_score = float(raw_score)
     except ValueError:
@@ -41,7 +42,8 @@ def read_settings(env: Mapping[str, str]) -> Settings:
         # Joining with an absolute PDF_PATH keeps the absolute path.
         pdf_path=PROJECT / env.get("PDF_PATH", "data/guide.pdf"),
         min_score=min_score,
-        device=env.get("MODEL_DEVICE", "cpu"),
+        # Hugging Face sets SPACE_ID on a Space, where the answer model runs on a GPU.
+        device=env.get("MODEL_DEVICE", "cuda" if env.get("SPACE_ID") else "cpu"),
         threads=max(1, int(env.get("TORCH_THREADS", "4"))),
     )
 
@@ -214,6 +216,43 @@ def build_messages(question: str, sources: list[dict]) -> list[dict]:
     ]
 
 
+def gpu_task(env: Mapping[str, str], duration: int = 30):
+    """Decorator: on a Hugging Face Space, ask for a GPU for up to `duration` seconds per call.
+
+    Elsewhere it changes nothing. The `spaces` library has to be imported before
+    torch is, so it is imported here and torch only inside functions that run later.
+    """
+    if not env.get("SPACE_ID"):
+        return lambda function: function
+    import spaces
+
+    return spaces.GPU(duration=duration)
+
+
+# The model lives at module level, filled in by Answerer, because on a Space the
+# GPU function runs in a helper process that can see these but is sent only the prompt.
+_loaded: dict = {}
+
+
+@gpu_task(os.environ)
+def run_model(prompt: str) -> str:
+    """Write the reply to one prompt, on the GPU when there is one."""
+    import torch
+
+    model, tokenizer = _loaded["model"], _loaded["tokenizer"]
+    inputs = tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(model.device)
+    with torch.inference_mode():
+        output = model.generate(
+            **inputs,
+            max_new_tokens=MAX_NEW_TOKENS,
+            # Always take the most likely next token, so answers are repeatable.
+            do_sample=False, temperature=None, top_p=None, top_k=None,
+            pad_token_id=tokenizer.eos_token_id,
+        )
+    new_tokens = output[0, inputs["input_ids"].shape[1]:]
+    return tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+
+
 class Answerer:
     """The small language model that writes an answer from the passages."""
 
@@ -222,11 +261,12 @@ class Answerer:
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         torch.set_num_threads(settings.threads)
-        self.torch = torch
         self.tokenizer = AutoTokenizer.from_pretrained(CHAT_MODEL)
         precision = torch.float32 if settings.device == "cpu" else torch.float16
         self.model = AutoModelForCausalLM.from_pretrained(CHAT_MODEL, dtype=precision)
+        # On a Space this happens here, at start-up, not inside the GPU function.
         self.model.to(settings.device).eval()
+        _loaded.update(model=self.model, tokenizer=self.tokenizer)
 
     def prompt(self, question: str, sources: list[dict]) -> str:
         """The exact text the model reads, including its chat markers."""
@@ -235,19 +275,7 @@ class Answerer:
         )
 
     def generate(self, question: str, sources: list[dict]) -> str:
-        inputs = self.tokenizer(
-            self.prompt(question, sources), return_tensors="pt", add_special_tokens=False,
-        ).to(self.model.device)
-        with self.torch.inference_mode():
-            output = self.model.generate(
-                **inputs,
-                max_new_tokens=MAX_NEW_TOKENS,
-                # Always take the most likely next token, so answers are repeatable.
-                do_sample=False, temperature=None, top_p=None, top_k=None,
-                pad_token_id=self.tokenizer.eos_token_id,
-            )
-        new_tokens = output[0, inputs["input_ids"].shape[1]:]
-        return self.tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+        return run_model(self.prompt(question, sources))
 
 
 def answer_question(question: str, retrieve, generate) -> dict:

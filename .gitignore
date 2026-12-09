@@ -13,3 +13,4 @@ data/private/
 
 # Local tool settings
 .claude/
+dist/

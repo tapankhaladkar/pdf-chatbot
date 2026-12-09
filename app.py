@@ -47,6 +47,11 @@ def build_demo(respond, website: str) -> gr.Blocks:
     return demo
 
 
+def server_name(env) -> str | None:
+    """127.0.0.1 means only this computer can connect. On a Space, Hugging Face chooses."""
+    return None if env.get("SPACE_ID") else "127.0.0.1"
+
+
 def main() -> None:
     try:
         settings = read_settings(os.environ)
@@ -60,9 +65,10 @@ def main() -> None:
         return answer_question(question, searcher.retrieve, answerer.generate)
 
     website = (PROJECT / "static" / "index.html").read_text(encoding="utf-8")
-    # 127.0.0.1 means only this computer can connect.
+    # No server-side rendering: the page is one frame, and it would only add a moving part.
     build_demo(respond, website).launch(
-        server_name="127.0.0.1", server_port=7860, show_error=False,
+        server_name=server_name(os.environ), server_port=7860, show_error=False,
+        ssr_mode=False,
     )
 
 

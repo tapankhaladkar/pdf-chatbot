@@ -43,7 +43,7 @@ def test_website_credits_the_guide_and_warns_visitors():
         "can be wrong",
     ]:
         assert required in page
-    for old in ["Harbour", "Bicycle", "business", "PDF page"]:
+    for old in ["Harbour", "Bicycle", "business", "PDF page", "app.py"]:
         assert old not in page
 
 
@@ -52,3 +52,11 @@ def test_links_open_outside_the_frame():
     links = re.findall(r"<a [^>]*>", page)
     assert links
     assert all('target="_blank"' in link and 'rel="noopener"' in link for link in links)
+
+
+def test_gpu_quota_message_reaches_the_visitor_unchanged():
+    def respond(question):
+        raise gr.Error("You have exceeded your GPU quota. Try again later.")
+
+    with pytest.raises(gr.Error, match="exceeded your GPU quota. Try again later."):
+        safe_respond(respond, "How do I zoom in?")

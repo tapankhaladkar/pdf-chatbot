@@ -88,7 +88,7 @@ def test_default_guide_is_the_committed_chapter():
 def test_settings_defaults():
     settings = read_settings({})
     assert settings.pdf_path == PROJECT / "data" / "guide.pdf"
-    assert settings.min_score == 0.10
+    assert settings.min_score == 0.40
     assert settings.device == "cpu"
     assert settings.threads == 4
 
