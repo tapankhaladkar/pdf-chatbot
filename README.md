@@ -1,7 +1,8 @@
 # PDF chatbot
 
-A small learning project: a local website whose chat button answers questions from a PDF
-(retrieval-augmented generation). It is built in stages, each of which you can run.
+A small learning project: a website whose chat button answers questions from a PDF
+(retrieval-augmented generation). It is built in stages, each of which you can run on your
+own computer, and it has a [live demo](#live-demo) on Hugging Face.
 
 It answers from chapter 2, "Getting Started with Writer", of the LibreOffice Getting
 Started Guide 26.2 ([credit and licence](data/LICENSE-guide.md)). This is an unofficial
@@ -16,6 +17,47 @@ Stages 0 to 5 were first built on a three-page sample for an invented business, 
 Lane Bicycle Repairs. To repeat them on it, with its test questions and the results
 recorded below, start each command with `PDF_PATH=data/sample.pdf MIN_SCORE=0.10`. Without them,
 every stage reads the guide, with a stricter search threshold, (the questions in `data/questions.json` are about the sample).
+
+## Live demo
+
+**<https://huggingface.co/spaces/Tapank280298/writer-guide-chat-demo>**
+(the page on its own: <https://tapank280298-writer-guide-chat-demo.hf.space>)
+
+A public, unofficial demo on a free Hugging Face ZeroGPU Space. Press **Ask a question**
+and try "What does the Navigator do?". It covers chapter 2 only, its answers can be wrong,
+and each one lists the passages and book pages it used. The page loads Gradio's client
+from cdn.jsdelivr.net.
+
+### How it performed there (9 December 2026)
+
+The 17 questions of the [scorecard](#scorecard-on-the-guide), run against the live Space:
+
+| Measure | On the Space | On the Mac (M2, CPU) |
+|---|---|---|
+| Right passage found | 11 of 12 | 11 of 12 |
+| Answer right, keyword check | 5 of 12 | 5 of 12 |
+| Answer right, after reading each | 7 of 12 | 7 of 12 |
+| Unanswerable question refused | 4 of 5 | 4 of 5 |
+
+- **Same behaviour:** every question reached the same pages, and 14 of 17 answers were
+  word for word the same. Of the other three, two differ by a few words. The third is the
+  printing question, where both made up different, wrong steps.
+- **Speed:** the 13 questions that used the model took 0.3 to 2.5 seconds (median 1.4),
+  timed from the asking computer with the Space already running. A refusal made by search
+  alone took about 0.2 seconds and uses no GPU.
+- **Start-up:** the first build was running about two minutes after the upload.
+
+**The main limitation is the free GPU allowance.** For a visitor who is not signed in,
+Hugging Face refused the fourth model question from one connection with "You have exceeded
+your ZeroGPU runs limit", and the chat panel shows that message. Questions refused by
+search do not use the GPU. A signed-in run from a script asked all 13 model questions
+without reaching a limit. The message suggests signing in with a token, which the chat
+panel has no way to do, and whether being signed in to huggingface.co raises the limit
+there is untested.
+
+In short: it works end to end and finds the right passage well, but the 0.5B model often
+misreads it, and anonymous visitors get only a few answers. It is a learning demo, not a
+help tool.
 
 ## Setup (macOS, Python 3.11)
 
@@ -147,7 +189,8 @@ stops with a clear message if the page range doesn't fit the book.
 `README.md` and `requirements.txt` from `space/`) and nothing else. On a Space, Hugging
 Face sets `SPACE_ID`: the answer model then runs on the GPU for up to 15 seconds per
 question, and the server address is left to Hugging Face. On your own computer
-nothing changes. The GPU path can only be tested on a real Space.
+nothing changes. The GPU path can only be tested on a real Space; see [Live demo](#live-demo)
+for how it did.
 
 Run the tests with `.venv/bin/pytest -q`.
 
