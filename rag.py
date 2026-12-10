@@ -226,7 +226,7 @@ def build_messages(question: str, sources: list[dict]) -> list[dict]:
     ]
 
 
-def gpu_task(env: Mapping[str, str], duration: int = 30):
+def gpu_task(env: Mapping[str, str], duration: int = 15):
     """Decorator: on a Hugging Face Space, ask for a GPU for up to `duration` seconds per call.
 
     Elsewhere it changes nothing. The `spaces` library has to be imported before

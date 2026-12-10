@@ -42,7 +42,7 @@ def test_no_gpu_request_outside_a_space():
     assert gpu_task({})(plain_function) is plain_function
 
 
-def test_gpu_requested_for_30_seconds_on_a_space(monkeypatch):
+def test_gpu_requested_for_15_seconds_on_a_space(monkeypatch):
     requested = []
     fake_spaces = types.ModuleType("spaces")
 
@@ -54,7 +54,7 @@ def test_gpu_requested_for_30_seconds_on_a_space(monkeypatch):
     monkeypatch.setitem(sys.modules, "spaces", fake_spaces)
 
     assert gpu_task(SPACE)(plain_function) == ("wrapped", plain_function)
-    assert requested == [30]
+    assert requested == [15]
 
 
 def test_run_model_says_so_when_no_model_is_loaded(monkeypatch):

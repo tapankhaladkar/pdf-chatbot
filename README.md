@@ -145,7 +145,7 @@ stops with a clear message if the page range doesn't fit the book.
 `python scripts/make_space_folder.py` (it needs a new or empty `dist/space`) copies exactly seven files into it
 (`app.py`, `rag.py`, the page, the guide chapter with its credit, and the Space's own
 `README.md` and `requirements.txt` from `space/`) and nothing else. On a Space, Hugging
-Face sets `SPACE_ID`: the answer model then runs on the GPU for up to 30 seconds per
+Face sets `SPACE_ID`: the answer model then runs on the GPU for up to 15 seconds per
 question, and the server address is left to Hugging Face. On your own computer
 nothing changes. The GPU path can only be tested on a real Space.
 
