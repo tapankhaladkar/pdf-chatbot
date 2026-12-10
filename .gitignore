@@ -8,8 +8,7 @@ __pycache__/
 # Your own documents never go into Git
 data/private/
 *.pdf
-!data/sample.pdf
-!data/guide.pdf
+!data/policy.pdf
 
 # Local tool settings
 .claude/
