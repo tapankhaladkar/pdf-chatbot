@@ -42,7 +42,7 @@ def test_uncleaned_text_keeps_the_split_words():
 
 
 def test_another_document_is_refused(tmp_path):
-    from test_read import make_pdf
+    from pdfs import make_pdf
 
     with pytest.raises(ValueError, match="flood policy"):
         read_policy(make_pdf(tmp_path / "other.pdf", ["Something else."]))

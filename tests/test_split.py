@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from rag import build_chunks, split_text
+from policy import split_text
 
 
 def word_tokenizer(text, **kwargs):
@@ -54,11 +54,3 @@ def test_empty_text():
 def test_bad_overlap():
     with pytest.raises(ValueError, match="[Oo]verlap"):
         split_text("a b c", word_tokenizer, size=3, overlap=3)
-
-
-def test_build_chunks_keeps_page():
-    chunks = build_chunks([(1, "First page."), (2, "Second page.")], word_tokenizer)
-    assert chunks == [
-        {"page": 1, "text": "First page."},
-        {"page": 2, "text": "Second page."},
-    ]

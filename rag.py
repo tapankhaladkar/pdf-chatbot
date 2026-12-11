@@ -1,22 +1,19 @@
-"""The chatbot's logic. It grows one stage at a time."""
+"""The chatbot's logic: settings, the question, and the explanation model."""
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-import numpy as np
-from pypdf import PdfReader
-
-from policy import split_text
+from search import MIN_SCORE
 
 PROJECT = Path(__file__).resolve().parent
-MAX_PAGES = 100
 EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-CHAT_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
+CHAT_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
 MAX_NEW_TOKENS = 180
 MAX_QUESTION = 1000
 UNKNOWN = "I couldn't find that in the policy. Please read the policy itself."
-MAX_MATCHES = 3
+QUOTA_NOTE = "Today's free AI allowance is used up. The clauses above are the policy's own words."
+EXPLAIN_FAILED = "The AI explanation failed. The clauses above are the policy's own words."
 
 
 # --- Settings -------------------------------------------------------------
@@ -31,7 +28,7 @@ class Settings:
 
 def read_settings(env: Mapping[str, str]) -> Settings:
     """Build settings from environment variables, filling in defaults."""
-    raw_score = env.get("MIN_SCORE", "0.40")
+    raw_score = env.get("MIN_SCORE", str(MIN_SCORE))
     try:
         min_score = float(raw_score)
     except ValueError:
@@ -40,7 +37,7 @@ def read_settings(env: Mapping[str, str]) -> Settings:
         raise ValueError(f"MIN_SCORE must be a number between -1 and 1, not {raw_score!r}.")
     return Settings(
         # Joining with an absolute PDF_PATH keeps the absolute path.
-        pdf_path=PROJECT / env.get("PDF_PATH", "data/guide.pdf"),
+        pdf_path=PROJECT / env.get("PDF_PATH", "data/policy.pdf"),
         min_score=min_score,
         # Hugging Face sets SPACE_ID on a Space, where the answer model runs on a GPU.
         device=env.get("MODEL_DEVICE", "cuda" if env.get("SPACE_ID") else "cpu"),
@@ -48,66 +45,7 @@ def read_settings(env: Mapping[str, str]) -> Settings:
     )
 
 
-# --- Stage 1: read the PDF ------------------------------------------------
-
-def page_numbers(labels: list[str]) -> list[int | str]:
-    """The numbers printed on the pages, so that answers cite what a reader sees.
-
-    A PDF can label its pages (a chapter may start at 53, a preface use i, ii). If
-    two pages share a label it cannot identify them, so positions are used instead.
-    """
-    if len(set(labels)) != len(labels):
-        return list(range(1, len(labels) + 1))
-    return [int(label) if label.isdecimal() else label for label in labels]
-
-
-def read_pages(path: Path) -> tuple[list[tuple[int | str, str]], list[int | str]]:
-    """Return (page number, text) for pages with text, and the blank page numbers."""
-    if not Path(path).is_file():
-        raise ValueError(f"No PDF found at {path}")
-    try:
-        reader = PdfReader(path)
-        page_count = len(reader.pages)
-        if page_count <= MAX_PAGES:
-            # split() + join collapses line breaks and repeated spaces.
-            texts = [" ".join((page.extract_text() or "").split()) for page in reader.pages]
-            numbers = page_numbers(reader.page_labels)
-    except Exception as error:  # pypdf raises many types for damaged or locked files
-        raise ValueError(f"Could not read {path} as a PDF: {error}") from error
-    if page_count > MAX_PAGES:
-        raise ValueError(f"{path} has {page_count} pages; the limit is {MAX_PAGES} pages.")
-
-    pages = [(number, text) for number, text in zip(numbers, texts) if text]
-    blank = [number for number, text in zip(numbers, texts) if not text]
-    if not pages:
-        raise ValueError(f"No readable text in {path}. Scanned pages need OCR first.")
-    return pages, blank
-
-
-# --- Stage 2: split into chunks -------------------------------------------
-
-def build_chunks(pages: list[tuple[int, str]], tokenizer) -> list[dict]:
-    """Split each page separately, so every chunk belongs to exactly one page."""
-    return [
-        {"page": number, "text": chunk}
-        for number, text in pages
-        for chunk in split_text(text, tokenizer)
-    ]
-
-
-# --- Stage 3: search ------------------------------------------------------
-
-def select_matches(vectors: np.ndarray, query: np.ndarray, cutoff: float,
-                   limit: int = MAX_MATCHES) -> list[int]:
-    """Indexes of the rows most similar to the query, best first.
-
-    All vectors have length 1, so the dot product is the cosine similarity:
-    1 means same direction, around 0 means unrelated.
-    """
-    scores = vectors @ query
-    best_first = np.argsort(-scores, kind="stable")
-    return [int(i) for i in best_first if scores[i] >= cutoff][:limit]
-
+# --- The search model -----------------------------------------------------
 
 def load_embedder(threads: int):
     """Load the search model. Imported here so that tests start quickly."""
@@ -118,34 +56,7 @@ def load_embedder(threads: int):
     return SentenceTransformer(EMBED_MODEL, device="cpu")
 
 
-class Searcher:
-    """Turns the PDF into vectors once, then compares each question with them."""
-
-    def __init__(self, settings: Settings, embedder=None):
-        self.min_score = settings.min_score
-        self.embedder = embedder if embedder is not None else load_embedder(settings.threads)
-        pages, self.blank_pages = read_pages(settings.pdf_path)
-        self.chunks = build_chunks(pages, self.embedder.tokenizer)
-        # One row per chunk. This array is the whole "vector database".
-        self.vectors = self.embedder.encode(
-            [chunk["text"] for chunk in self.chunks],
-            normalize_embeddings=True, show_progress_bar=False,
-        )
-
-    def _embed_question(self, question: str) -> np.ndarray:
-        return self.embedder.encode(question, normalize_embeddings=True, show_progress_bar=False)
-
-    def scores(self, question: str) -> np.ndarray:
-        """Similarity of the question to every chunk, in chunk order."""
-        return self.vectors @ self._embed_question(question)
-
-    def retrieve(self, question: str) -> list[dict]:
-        """The best chunks that reach the threshold, best first."""
-        indexes = select_matches(self.vectors, self._embed_question(question), self.min_score)
-        return [self.chunks[i] for i in indexes]
-
-
-# --- Stage 4: answer ------------------------------------------------------
+# --- The explanation ------------------------------------------------------
 
 SYSTEM_PROMPT = (
     "You explain clauses from a flood insurance policy. Use only the clauses given. Say in "
@@ -175,8 +86,6 @@ def without_markers(text: str) -> str:
 
 def _heading(chunk: dict) -> str:
     """"CLAUSE V.D.4 (Exclusions)", so that the model knows which clauses take cover away."""
-    if "id" not in chunk:  # the Writer guide app's passages, until it is replaced
-        return f"PASSAGE (page {chunk['page']})"
     return f"CLAUSE {chunk['id']} ({chunk['section']})"
 
 
@@ -258,16 +167,6 @@ class Answerer:
 
     def generate(self, question: str, sources: list[dict]) -> str:
         return run_model(self.prompt(question, sources))
-
-
-def answer_question(question: str, retrieve, generate) -> dict:
-    """The whole flow. The model is not called when search finds nothing."""
-    question = clean_question(question)
-    sources = retrieve(question)
-    if not sources:
-        return {"answer": UNKNOWN, "sources": []}
-    answer = generate(question, sources).strip()
-    return {"answer": answer or UNKNOWN, "sources": sources}
 
 
 def _shown(chunk: dict) -> dict:

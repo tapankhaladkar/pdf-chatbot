@@ -120,8 +120,8 @@ def test_the_explanation_report_has_an_empty_mark_column():
 
 def test_another_model_gets_its_own_report():
     assert report_path(CHAT_MODEL).name == "explanations.md"
-    other = "Qwen/Qwen2.5-1.5B-Instruct"
-    assert report_path(other).name == "explanations-Qwen2.5-1.5B-Instruct.md"
+    other = "Qwen/Qwen2.5-0.5B-Instruct"
+    assert report_path(other).name == "explanations-Qwen2.5-0.5B-Instruct.md"
     text = explanation_report([], lambda q: [], never, CLAUSES, other)
     assert f"Answer model: {other}." in text
 

@@ -3,102 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Writer Guide Chat (unofficial demo)</title>
+<title>Flood Policy Finder (unofficial demo)</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.6 system-ui, sans-serif; color: #1d2b3a; background: #f7f9fb; }
-  header, main, footer { max-width: 860px; margin: auto; padding: 24px; }
+  header, main, footer { max-width: 820px; margin: auto; padding: 20px 24px; }
   header { font-weight: 700; font-size: 20px; border-bottom: 1px solid #dbe2ea; }
-  h1 { font-size: 40px; line-height: 1.15; max-width: 560px; }
-  .cards { display: flex; flex-wrap: wrap; gap: 16px; margin: 32px 0; }
-  .card { flex: 1 1 220px; padding: 20px; background: #e8eef5; border-radius: 10px; }
-  footer { font-size: 13px; color: #5b6b7c; padding-bottom: 100px; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 8px 0 12px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
   a { color: #14507a; }
-  .notice { padding: 8px 12px; background: #fff4d6; border-radius: 8px; }
+  .notice { padding: 8px 12px; background: #fff4d6; border-radius: 8px; margin: 0 0 16px; }
   [hidden] { display: none !important; }
   button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; padding: 10px 16px;
            background: #14507a; color: #fff; }
   button:disabled { opacity: .55; cursor: wait; }
-  #toggle { position: fixed; right: 20px; bottom: 20px; border-radius: 30px; }
-  #panel { position: fixed; right: 20px; bottom: 80px; width: 370px; max-width: calc(100vw - 40px);
-           height: 480px; max-height: calc(100vh - 100px); display: flex; flex-direction: column;
-           background: #fff; border: 1px solid #dbe2ea; border-radius: 12px; overflow: hidden;
-           box-shadow: 0 8px 30px #0002; }
-  .title { display: flex; justify-content: space-between; align-items: center;
-           padding: 10px 14px; background: #14507a; color: #fff; }
-  .title button { padding: 0 8px; font-size: 22px; }
-  #messages { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; }
-  .bubble { padding: 10px; margin-bottom: 10px; border-radius: 8px; background: #eef2f6;
-            white-space: pre-wrap; overflow-wrap: anywhere; }
-  .user { background: #d8e8f5; margin-left: 30px; }
-  .error { background: #fdecea; color: #8a1c14; }
-  details { margin-top: 8px; font-size: 13px; }
-  blockquote { margin: 4px 0 10px; padding-left: 10px; border-left: 3px solid #b8c6d6; }
-  #status { margin: 0; padding: 0 14px; font-size: 13px; color: #5b6b7c; }
-  form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #dbe2ea; }
-  input { flex: 1; min-width: 0; font: inherit; padding: 8px; border: 1px solid #9fb0c2;
-          border-radius: 6px; }
+  form { display: flex; gap: 8px; margin: 20px 0 8px; }
+  input { flex: 1; min-width: 0; font: inherit; padding: 10px; border: 1px solid #9fb0c2;
+          border-radius: 8px; }
+  .examples { font-size: 14px; color: #5b6b7c; margin: 0 0 16px; }
+  .examples button { background: #e8eef5; color: #14507a; padding: 4px 10px; margin: 2px 4px 2px 0;
+                     border-radius: 14px; font-size: 14px; }
+  #status { margin: 8px 0; font-size: 14px; color: #5b6b7c; min-height: 1.4em; }
+  .card { padding: 14px 16px; margin-bottom: 12px; background: #fff; border: 1px solid #dbe2ea;
+          border-radius: 10px; }
+  .card.limits { border-left: 5px solid #c2410c; }
+  .meta { font-size: 13px; color: #5b6b7c; margin-bottom: 6px; }
+  .warn { color: #9a3412; font-weight: 700; }
+  .lead { color: #5b6b7c; margin: 0 0 4px; overflow-wrap: anywhere; }
+  .clause { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .plain { background: #eef6ee; border-color: #b7d7b7; }
+  .error { background: #fdecea; color: #8a1c14; border-color: #f0b8b3; }
+  .unknown { background: #fff4d6; border-color: #ecd58a; }
+  footer { font-size: 13px; color: #5b6b7c; }
 </style>
 </head>
 <body>
-<header>Writer Guide Chat</header>
+<header>Flood Policy Finder</header>
 <main>
-  <p class="notice"><strong>Unofficial demo</strong>, not affiliated with LibreOffice or The Document Foundation.</p>
-  <h1>Ask about one chapter of the Writer guide.</h1>
-  <p>The chatbot searches the chapter “Getting Started with Writer” and has a small AI model answer
-     from the passages it finds. <strong>Answers can be wrong</strong>, so check them against
-     “Passages used” and the guide itself.</p>
-  <div class="cards">
-    <div class="card"><h2>Try asking</h2><p>How do I find and replace text?<br>What does the Navigator do?</p></div>
-    <div class="card"><h2>Covers</h2><p>Only Writer basics from chapter 2. Not Calc, Impress or the rest of the book.</p></div>
-    <div class="card"><h2>Sources</h2><p>Each answer lists the passages used, with the book’s page numbers.</p></div>
-  </div>
+  <p class="notice"><strong>Unofficial demo</strong>, not affiliated with FEMA or the National Flood
+     Insurance Program. <strong>Not advice</strong>, and this is not your policy.</p>
+  <h1>What does the flood policy say about this?</h1>
+  <p>Ask about a loss or a word in the Standard Flood Insurance Policy (2024 edition, dwelling
+     form). The page shows the clauses that bear on it, including the ones that take cover
+     away. It does not say whether a claim will be paid.</p>
+
+  <form id="form">
+    <input id="question" aria-label="Your question" placeholder="For example: Is mould covered?"
+           maxlength="1000" autocomplete="off" required>
+    <button id="send">Find clauses</button>
+  </form>
+  <p class="examples">Try:
+    <button type="button" class="example">Is mould covered?</button>
+    <button type="button" class="example">What is the most it pays for artwork?</button>
+    <button type="button" class="example">How long do I have to send a proof of loss?</button>
+  </p>
+  <p id="status" role="status"></p>
+
+  <section id="results" aria-live="polite"></section>
+  <button id="explain" type="button" hidden>Explain in plain words (AI, may be wrong)</button>
+  <section id="plain" aria-live="polite"></section>
 </main>
 <footer>
-  Text from chapter 2 of the
-  <a href="https://books.libreoffice.org/en/" target="_blank" rel="noopener">Getting Started Guide 26.2</a>,
-  © 2026 LibreOffice Documentation Team and contributors, used under
-  <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
-  Changes: one chapter extracted, images removed. The guide is provided as is, without warranties
-  (<a href="https://creativecommons.org/licenses/by/4.0/legalcode#s5" target="_blank" rel="noopener">licence disclaimer</a>).
-  The chat loads a script from cdn.jsdelivr.net, which can see your IP address.
+  The text is the Standard Flood Insurance Policy, Dwelling Form,
+  <a href="https://www.govinfo.gov/content/pkg/CFR-2024-title44-vol1/pdf/CFR-2024-title44-vol1-part61-appA1.pdf" target="_blank" rel="noopener">44 CFR Part 61, Appendix A(1), 2024 edition</a>,
+  a work of the United States Government and not subject to copyright. The clauses are
+  the policy's own words. The plain-words explanation is written by a small AI model and can be
+  wrong: check it against the clauses and read the policy itself. This project is not affiliated
+  with FEMA or the National Flood Insurance Program, gives no insurance advice, and is not your
+  policy. The page loads a script from cdn.jsdelivr.net, which can see your IP address.
 </footer>
 
-<button id="toggle" type="button" aria-expanded="false" aria-controls="panel">Ask a question</button>
-<section id="panel" role="dialog" aria-labelledby="panel-title" hidden>
-  <div class="title">
-    <strong id="panel-title">Ask the Writer guide</strong>
-    <button id="close" type="button" aria-label="Close chat">×</button>
-  </div>
-  <div id="messages" role="log" aria-live="polite">
-    <div class="bubble">Hello! Ask about getting started with Writer. AI answers can be wrong, so check the passages below each one.</div>
-  </div>
-  <p id="status" role="status"></p>
-  <form id="form">
-    <input id="question" aria-label="Your question" placeholder="Type your question" maxlength="1000" autocomplete="off" required>
-    <button id="send">Send</button>
-  </form>
-</section>
-
 <script type="module">
-const panel = document.querySelector('#panel');
-const toggle = document.querySelector('#toggle');
 const form = document.querySelector('#form');
 const input = document.querySelector('#question');
 const send = document.querySelector('#send');
-const messages = document.querySelector('#messages');
 const status = document.querySelector('#status');
-
-function setOpen(open) {
-  panel.hidden = !open;
-  toggle.setAttribute('aria-expanded', String(open));
-  (open ? input : toggle).focus();
-}
-toggle.addEventListener('click', () => setOpen(panel.hidden));
-document.querySelector('#close').addEventListener('click', () => setOpen(false));
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !panel.hidden) setOpen(false);
-});
+const results = document.querySelector('#results');
+const plain = document.querySelector('#plain');
+const explainButton = document.querySelector('#explain');
+// The question the shown clauses answer. The explanation is for this one, not for
+// whatever is typed in the box afterwards.
+let asked = '';
 
 // textContent shows text exactly as written; it is never run as HTML.
 function element(tag, text, className = '') {
@@ -107,24 +92,16 @@ function element(tag, text, className = '') {
   node.className = className;
   return node;
 }
-function addBubble(text, kind) {
-  const bubble = element('div', text, `bubble ${kind}`);
-  messages.append(bubble);
-  messages.scrollTop = messages.scrollHeight;
-  return bubble;
-}
-function addAnswer(data) {
-  const bubble = addBubble(data.answer, 'assistant');
-  if (data.sources.length) {
-    const details = document.createElement('details');
-    details.append(element('summary', 'Passages used'));
-    for (const source of data.sources) {
-      details.append(element('strong', `Page ${source.page}`), element('blockquote', source.text));
-    }
-    bubble.append(details);
-  }
-  // Show the start of the answer, not the end of its passages.
-  bubble.scrollIntoView({ block: 'nearest' });
+
+function addClause(clause) {
+  const limits = /^(IV|V)\./.test(clause.id);
+  const card = element('div', '', `card${limits ? ' limits' : ''}`);
+  const meta = element('div', `${clause.id} · ${clause.section} · page ${clause.page}`, 'meta');
+  if (limits) meta.append(' · ', element('span', '⚠ limits cover', 'warn'));
+  card.append(meta);
+  if (clause.lead_in) card.append(element('p', clause.lead_in, 'lead'));
+  card.append(element('p', clause.text, 'clause'));
+  results.append(card);
 }
 
 // Load Gradio's client on first use, so the page still works if the download fails.
@@ -147,32 +124,63 @@ async function serverIsUp() {
   }
 }
 
+async function failure(error) {
+  // The Gradio client wraps server messages in quote marks; take them off.
+  let message = (error?.message ?? '').trim().replace(/^'([\s\S]*)'$/, '$1')
+    || 'Something went wrong. Please try again later.';
+  if (!await serverIsUp()) {
+    connection = undefined; // connect afresh once the server is back
+    message = "Can't reach the server. It may be stopped or busy. Please try again in a moment.";
+  }
+  return message;
+}
+
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const question = input.value.trim();
   if (!question || send.disabled) return;
-  send.disabled = input.disabled = true;
-  addBubble(question, 'user');
-  input.value = '';
-  status.textContent = 'Thinking…';
+  send.disabled = true;
+  results.replaceChildren();
+  plain.replaceChildren();
+  explainButton.hidden = true;
+  status.textContent = 'Searching the policy…';
   try {
     const client = await connect();
-    const result = await client.predict('/answer', [question]);
-    addAnswer(result.data[0]);
+    const { clauses } = (await client.predict('/search', [question])).data[0];
+    asked = question;
+    clauses.forEach(addClause);
+    if (clauses.length) explainButton.hidden = false;
+    else results.append(element('div', "I couldn't find that in the policy. Please read the policy itself.", 'card unknown'));
   } catch (error) {
-    // The Gradio client wraps server messages in quote marks; take them off.
-    let message = (error?.message ?? '').trim().replace(/^'([\s\S]*)'$/, '$1') || 'Something went wrong. Please try again later. The free daily GPU allowance may be used up.';
-    if (!await serverIsUp()) {
-      connection = undefined; // connect afresh once the server is back
-      message = "Can't reach the chatbot server. It may be stopped or busy. Please try again in a moment.";
-    }
-    addBubble(message, 'error');
+    results.append(element('div', await failure(error), 'card error'));
   } finally {
     status.textContent = '';
-    send.disabled = input.disabled = false;
-    if (!panel.hidden) input.focus();
+    send.disabled = false;
   }
 });
+
+explainButton.addEventListener('click', async () => {
+  if (explainButton.disabled) return;
+  explainButton.disabled = true;
+  plain.replaceChildren();
+  status.textContent = 'Writing the explanation… this can take a little while.';
+  try {
+    const client = await connect();
+    const { answer } = (await client.predict('/explain', [asked])).data[0];
+    plain.append(element('div', answer, 'card plain'));
+    plain.firstChild.prepend(element('div', 'In plain words (AI, can be wrong)', 'meta'));
+  } catch (error) {
+    // The clauses stay on screen; only this note is added.
+    plain.append(element('div', await failure(error), 'card error'));
+  } finally {
+    status.textContent = '';
+    explainButton.disabled = false;
+  }
+});
+
+for (const example of document.querySelectorAll('.example')) {
+  example.addEventListener('click', () => { input.value = example.textContent; form.requestSubmit(); });
+}
 </script>
 </body>
 </html>

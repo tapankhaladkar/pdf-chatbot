@@ -23,8 +23,8 @@ def test_device_can_still_be_chosen():
     assert read_settings({**SPACE, "MODEL_DEVICE": "cpu"}).device == "cpu"
 
 
-def test_a_space_uses_the_committed_guide_unless_told_otherwise():
-    assert read_settings(SPACE).pdf_path == PROJECT / "data" / "guide.pdf"
+def test_a_space_uses_the_committed_policy_unless_told_otherwise():
+    assert read_settings(SPACE).pdf_path == PROJECT / "data" / "policy.pdf"
 
 
 def test_server_name_is_left_to_hugging_face_on_a_space():

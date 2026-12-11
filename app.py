@@ -1,7 +1,7 @@
-"""Stage 5: serve the demo website and connect its chat panel to the chatbot.
+"""Serve the Flood Policy Finder page and connect it to the search and the explanation.
 
-Gradio does the web serving. The page in static/index.html is shown inside it, and
-calls the "answer" endpoint defined here.
+Gradio does the web serving. The page in static/index.html is shown inside it and calls
+the two endpoints defined here: "search" (no GPU) and "explain" (GPU).
 """
 import html
 import os
@@ -9,7 +9,10 @@ import sys
 
 import gradio as gr
 
-from rag import PROJECT, Answerer, QuestionError, Searcher, answer_question, read_settings
+from policy import make_chunks, parse_clauses, read_policy
+from rag import (EXPLAIN_FAILED, PROJECT, QUOTA_NOTE, Answerer, QuestionError, explain,
+                 load_embedder, read_settings, search_policy)
+from search import Searcher
 
 # Hides Gradio's own layout so that only the website shows.
 CSS = """
@@ -19,36 +22,40 @@ footer {display: none !important;}
 """
 
 
-def safe_respond(respond, question: str) -> dict:
+def safe_call(function, question: str) -> dict:
     """Let a visitor read why a question failed, and nothing that might expose internals."""
     try:
-        return respond(question)
+        return function(question)
     except QuestionError as error:
         raise gr.Error(str(error)) from error
     except Exception as error:
-        # Hugging Face's `spaces` library reports a used-up GPU allowance with its own
-        # exception type, and visitors need to read that. Anything else stays hidden.
+        # Hugging Face's `spaces` library reports a failed or refused GPU run with its own
+        # exception type. A used-up allowance has a plain note; anything else a general one.
         if type(error).__module__.split(".")[0] == "spaces":
-            raise gr.Error(str(error)) from error
+            used_up = any(word in str(error).lower() for word in ("quota", "limit"))
+            raise gr.Error(QUOTA_NOTE if used_up else EXPLAIN_FAILED) from error
         raise
 
 
-def build_demo(respond, website: str) -> gr.Blocks:
-    """`respond` takes a question and returns {"answer": ..., "sources": [...]}."""
+def build_demo(search, explain, website: str) -> gr.Blocks:
+    """`search` and `explain` each take a question and return a dict for the page."""
     # fill_width removes Gradio's 1280-pixel limit on wide screens.
-    with gr.Blocks(title="Writer Guide Chat (unofficial demo)", css=CSS, fill_width=True,
+    with gr.Blocks(title="Flood Policy Finder (unofficial demo)", css=CSS, fill_width=True,
                    analytics_enabled=False) as demo:
         # A frame keeps the website's styles and scripts apart from Gradio's.
-        gr.HTML('<iframe title="Writer Guide Chat website" '
+        gr.HTML('<iframe title="Flood Policy Finder website" '
                 'style="width:100%;height:100vh;border:0;display:block" '
                 f'srcdoc="{html.escape(website, quote=True)}"></iframe>')
-        # Invisible controls: they exist only to define the endpoint the page calls.
+        # Invisible controls: they exist only to define the endpoints the page calls.
         question = gr.Textbox(visible=False)
-        result = gr.JSON(visible=False)
-        submit = gr.Button(visible=False)
-        submit.click(lambda text: safe_respond(respond, text), inputs=question,
-                     outputs=result, api_name="answer", concurrency_limit=1)
-    # One answer at a time; up to 16 people can wait.
+        found, explained = gr.JSON(visible=False), gr.JSON(visible=False)
+        find_button, explain_button = gr.Button(visible=False), gr.Button(visible=False)
+        # Searching uses no GPU, so up to four can run while one explanation does.
+        find_button.click(lambda text: safe_call(search, text), inputs=question, outputs=found,
+                          api_name="search", concurrency_id="search", concurrency_limit=4)
+        explain_button.click(lambda text: safe_call(explain, text), inputs=question,
+                             outputs=explained, api_name="explain", concurrency_id="explain",
+                             concurrency_limit=1)
     demo.queue(max_size=16)
     return demo
 
@@ -61,21 +68,23 @@ def server_name(env) -> str | None:
 def main() -> None:
     try:
         settings = read_settings(os.environ)
-        searcher = Searcher(settings)
+        embedder = load_embedder(settings.threads)
+        clauses = parse_clauses(read_policy(settings.pdf_path))
+        searcher = Searcher(make_chunks(clauses, embedder.tokenizer), embedder,
+                            settings.min_score)
     except ValueError as error:
         sys.exit(f"Error: {error}")
-    print(f"Loaded {len(searcher.chunks)} chunks from {settings.pdf_path.name}.")
+    print(f"Read {len(clauses)} clauses from {settings.pdf_path.name}.")
     answerer = Answerer(settings)
-
-    def respond(question: str) -> dict:
-        return answer_question(question, searcher.retrieve, answerer.generate)
 
     website = (PROJECT / "static" / "index.html").read_text(encoding="utf-8")
     # No server-side rendering: the page is one frame, and it would only add a moving part.
-    build_demo(respond, website).launch(
-        server_name=server_name(os.environ), server_port=7860, show_error=False,
-        ssr_mode=False,
-    )
+    build_demo(
+        lambda question: search_policy(question, searcher.search),
+        lambda question: explain(question, searcher.search, answerer.generate),
+        website,
+    ).launch(server_name=server_name(os.environ), server_port=7860, show_error=False,
+             ssr_mode=False)
 
 
 if __name__ == "__main__":
