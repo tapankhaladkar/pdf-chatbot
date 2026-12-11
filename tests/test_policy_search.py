@@ -86,3 +86,26 @@ def test_keyword_search_still_refuses_on_a_low_meaning_score():
     both = Searcher([chunk("V.1", 0.3)], ScoreEmbedder(), 0.4, keywords=True)
     assert both.search("clause") == []
     assert Searcher([chunk("V.1", 0.9)], ScoreEmbedder(), 0.4, keywords=True).search("?!")
+
+
+# --- The limiting clause ------------------------------------------------------
+
+def limited(*pairs):
+    return Searcher([chunk(i, s) for i, s in pairs], ScoreEmbedder(), 0.0, limit_rule=True)
+
+
+def test_the_fifth_result_gives_way_to_a_limiting_clause():
+    found = limited(("III.1", 0.9), ("III.2", 0.8), ("III.3", 0.7), ("III.4", 0.6),
+                    ("III.5", 0.5), ("V.1", 0.2), ("IV.1", 0.4)).search("question")
+    assert ids(found) == ["III.1", "III.2", "III.3", "III.4", "IV.1"]
+
+
+def test_results_with_a_limiting_clause_are_unchanged():
+    found = limited(("III.1", 0.9), ("V.1", 0.8), ("III.3", 0.7), ("III.4", 0.6),
+                    ("III.5", 0.5), ("IV.1", 0.4)).search("question")
+    assert ids(found) == ["III.1", "V.1", "III.3", "III.4", "III.5"]
+
+
+def test_sections_six_to_eight_are_not_limiting():
+    found = limited(("VI.A", 0.9), ("VII.A", 0.8), ("VIII.A", 0.7), ("V.1", 0.1)).search("q")
+    assert ids(found) == ["VI.A", "VII.A", "VIII.A", "V.1"]  # fewer than five: added

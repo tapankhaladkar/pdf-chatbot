@@ -8,6 +8,8 @@ import numpy as np
 from policy import search_text
 
 LIMIT = 5
+# "Property Not Insured" and "Exclusions": the sections that take cover away.
+LIMITING = {"IV", "V"}
 WORD = re.compile(r"[a-z0-9]+")
 
 
@@ -46,6 +48,10 @@ def fuse(rankings: list[list[int]], k: int = 60) -> list[int]:
     return sorted(points, key=lambda item: -points[item])
 
 
+def _limits(chunk: dict) -> bool:
+    return chunk.get("id", "").split(".")[0] in LIMITING
+
+
 def _best_first(scores: np.ndarray) -> list[int]:
     return [int(i) for i in np.argsort(-scores, kind="stable")]
 
@@ -54,8 +60,9 @@ class Searcher:
     """Turns every chunk into a vector once, then compares each question with them."""
 
     def __init__(self, chunks: list[dict], embedder, min_score: float,
-                 keywords: bool = False):
+                 keywords: bool = False, limit_rule: bool = False):
         self.chunks, self.embedder, self.min_score = chunks, embedder, min_score
+        self.limit_rule = limit_rule
         # Equal-sized chunks, used as the baseline, have no section to add.
         texts = [search_text(c) if "id" in c else c["text"] for c in chunks]
         self.vectors = self._embed(texts)
@@ -66,7 +73,10 @@ class Searcher:
         return self.embedder.encode(texts, normalize_embeddings=True, show_progress_bar=False)
 
     def search(self, question: str) -> list[dict]:
-        """Up to five chunks, best first, one per clause. Empty if none is close enough."""
+        """Up to five chunks, best first, one per clause. Empty if none is close enough.
+
+        With `limit_rule`, one of them is always a clause that takes cover away.
+        """
         scores = self.vectors @ self._embed(question)
         order = _best_first(scores)
         # Only the meaning score decides whether anything is close enough to show.
@@ -80,4 +90,10 @@ class Searcher:
         for index in order:
             # The first chunk of a clause to appear is its best one.
             best.setdefault(self.chunks[index].get("id", index), self.chunks[index])
-        return list(best.values())[:LIMIT]
+        ranked = list(best.values())
+        results = ranked[:LIMIT]
+        if self.limit_rule and not any(map(_limits, results)):
+            limiting = next(filter(_limits, ranked), None)
+            if limiting:
+                results = [*results[:LIMIT - 1], limiting]
+        return results

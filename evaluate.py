@@ -79,6 +79,7 @@ def main() -> None:
         ("1  equal-sized chunks, cleaned text", equal_chunks(embedder.tokenizer, True), {}),
         ("2  one chunk per clause, with its lead-in", by_clause, {}),
         ("3  2 and keyword search", by_clause, {"keywords": True}),
+        ("5  2 and always a limiting clause", by_clause, {"limit_rule": True}),
     ]
     for name, chunks, options in steps:
         searcher = Searcher(chunks, embedder, min_score=0, **options)
