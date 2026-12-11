@@ -128,3 +128,13 @@ def test_another_model_gets_its_own_report():
 
 def never(*args):
     raise AssertionError("should not have been called")
+
+
+def test_the_held_out_report_is_kept_apart_from_the_development_one():
+    assert report_path(CHAT_MODEL, held_out=True).name == "explanations-heldout.md"
+    other = "Qwen/Qwen2.5-0.5B-Instruct"
+    assert report_path(other, held_out=True).name == "explanations-heldout-Qwen2.5-0.5B-Instruct.md"
+    text = explanation_report([], lambda q: [], never, CLAUSES, held_out=True)
+    assert text.startswith("# Explanations of the held-out questions")
+    assert explanation_report([], lambda q: [], never, CLAUSES).startswith(
+        "# Explanations of the development questions")

@@ -78,7 +78,7 @@ def _cell(text: str) -> str:
 
 
 def explanation_report(entries: list[dict], search, generate, clauses: list[Clause],
-                       model_name: str = CHAT_MODEL) -> str:
+                       model_name: str = CHAT_MODEL, held_out: bool = False) -> str:
     """Each question with what was shown and said, and a column to mark by hand."""
     rows, shown = [], []
     for number, entry in enumerate(entries, start=1):
@@ -96,24 +96,26 @@ def explanation_report(entries: list[dict], search, generate, clauses: list[Clau
                 shown += [f"> *{chunk['lead_in']}*", ">"]
             shown.append(f"> {chunk['text']}")
     return "\n".join([
-        "# Explanations of the development questions", "",
+        f"# Explanations of the {'held-out' if held_out else 'development'} questions", "",
         f"Answer model: {model_name}. Search: one chunk per clause, nothing below {MIN_SCORE}.", "",
         "| # | Question | Needed clause shown | Clauses shown | Explanation | Mark |",
         "|---|---|---|---|---|---|", *rows, "", "# What was shown", *shown, ""])
 
 
-def report_path(model_name: str) -> Path:
+def report_path(model_name: str, held_out: bool = False) -> Path:
     """The chosen model's report, or one named after the model being tried."""
     suffix = "" if model_name == CHAT_MODEL else "-" + model_name.split("/")[-1]
-    return PROJECT / "docs" / "results" / f"explanations{suffix}.md"
+    kind = "-heldout" if held_out else ""
+    return PROJECT / "docs" / "results" / f"explanations{kind}{suffix}.md"
 
 
 def write_explanations(entries: list[dict], search, clauses: list[Clause],
-                       model_name: str) -> Path:
+                       model_name: str, held_out: bool = False) -> Path:
     answerer = Answerer(read_settings(os.environ), model_name)
-    path = report_path(model_name)
+    path = report_path(model_name, held_out)
     path.parent.mkdir(parents=True, exist_ok=True)
-    report = explanation_report(entries, search, answerer.generate, clauses, model_name)
+    report = explanation_report(entries, search, answerer.generate, clauses, model_name,
+                                held_out)
     path.write_text(report, encoding="utf-8")
     return path
 
@@ -127,6 +129,18 @@ def main() -> None:
     clauses = parse_clauses(read_policy(POLICY_PDF))
     entries = json.loads((PROJECT / "data" / "test_questions.json").read_text(encoding="utf-8"))
     by_clause = make_chunks(clauses, current.tokenizer)
+    if "--held-out" in sys.argv[1:]:
+        # Run once, with the final settings. Nothing is tuned after this.
+        held_out = json.loads((PROJECT / "data" / "test_questions_heldout.json")
+                              .read_text(encoding="utf-8"))
+        searcher = Searcher(by_clause, current, MIN_SCORE)
+        result = tally(held_out, searcher.search, clauses)
+        print(f"Held-out search: {result['found']} of {result['settled']} found")
+        for question in result["missed"]:
+            print(f"     missed: {question}")
+        print(f"Held-out refused by search alone: {result['refused']} of {result['uncovered']}")
+        print(f"Wrote {write_explanations(held_out, searcher.search, clauses, CHAT_MODEL, True)}")
+        return
     if "--explain" in sys.argv[1:]:
         # "--explain NAME" tries another answer model.
         model_name = (sys.argv[1:] + [CHAT_MODEL])[sys.argv[1:].index("--explain") + 1]
