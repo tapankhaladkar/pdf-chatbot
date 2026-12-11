@@ -4,7 +4,7 @@ import re
 
 from policy import (POLICY_PDF, PROJECT, Clause, make_chunks, parse_clauses,
                     read_policy, split_text)
-from search import Searcher
+from search import MIN_SCORE, Searcher
 
 
 def _normal(text: str) -> str:
@@ -68,25 +68,36 @@ def equal_chunks(tokenizer, clean: bool) -> list[dict]:
 
 
 def main() -> None:
+    from sentence_transformers import SentenceTransformer
+
     from rag import load_embedder
 
-    embedder = load_embedder(threads=4)
+    current = load_embedder(threads=4)
+    newer = SentenceTransformer("BAAI/bge-small-en-v1.5", device="cpu")
     clauses = parse_clauses(read_policy(POLICY_PDF))
     entries = json.loads((PROJECT / "data" / "test_questions.json").read_text(encoding="utf-8"))
-    by_clause = make_chunks(clauses, embedder.tokenizer)
-    steps = [
-        ("0  equal-sized chunks, text as extracted", equal_chunks(embedder.tokenizer, False), {}),
-        ("1  equal-sized chunks, cleaned text", equal_chunks(embedder.tokenizer, True), {}),
-        ("2  one chunk per clause, with its lead-in", by_clause, {}),
-        ("3  2 and keyword search", by_clause, {"keywords": True}),
-        ("5  2 and always a limiting clause", by_clause, {"limit_rule": True}),
-    ]
-    for name, chunks, options in steps:
-        searcher = Searcher(chunks, embedder, min_score=0, **options)
-        result = tally(entries, searcher.search, clauses)
+    by_clause = make_chunks(clauses, current.tokenizer)
+    raw = equal_chunks(current.tokenizer, False)
+    cleaned = equal_chunks(current.tokenizer, True)
+    limit = {"limit_rule": True}
+
+    def run(name, chunks, model, min_score=0, **options):
+        result = tally(entries, Searcher(chunks, model, min_score, **options).search, clauses)
         print(f"{name:46} {result['found']:2} of {result['settled']}")
         for question in result["missed"]:
             print(f"     missed: {question}")
+        return result
+
+    run("0  equal-sized chunks, text as extracted", raw, current)
+    run("1  equal-sized chunks, cleaned text", cleaned, current)
+    run("2  one chunk per clause, with its lead-in", by_clause, current)
+    run("3  2 and keyword search", by_clause, current, keywords=True)
+    run("4  2 with the bge-small-en-v1.5 model", by_clause, newer)
+    run("5  2 and always a limiting clause", by_clause, current, **limit)
+    run("4 and 5 together", by_clause, newer, **limit)
+    chosen = run(f"Chosen: 2, nothing shown below {MIN_SCORE}", by_clause, current, MIN_SCORE)
+    print(f"Questions the policy does not cover, refused by search alone: "
+          f"{chosen['refused']} of {chosen['uncovered']}")
 
 
 if __name__ == "__main__":

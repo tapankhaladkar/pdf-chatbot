@@ -8,6 +8,9 @@ import numpy as np
 from policy import search_text
 
 LIMIT = 5
+# Below this similarity nothing is shown. It is the highest value that still showed
+# clauses for every development question the policy settles (the lowest was 0.302).
+MIN_SCORE = 0.30
 # "Property Not Insured" and "Exclusions": the sections that take cover away.
 LIMITING = {"IV", "V"}
 WORD = re.compile(r"[a-z0-9]+")
