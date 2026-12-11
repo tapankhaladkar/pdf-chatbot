@@ -110,6 +110,7 @@ def test_long_clause_parts_keep_id_and_lead_in(tokenizer):
     assert len(chunks) > 2
     assert {chunk["id"] for chunk in chunks} == {"IV.5"}
     assert {chunk["lead_in"] for chunk in chunks} == {"We do not insure:"}
+    assert {chunk["whole"] for chunk in chunks} == {long.text}  # shown and explained
     assert max(tokens(tokenizer, search_text(chunk)) for chunk in chunks) <= 254
 
 

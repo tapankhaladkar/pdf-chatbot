@@ -1,9 +1,13 @@
 """Score the chatbot's search against questions with known answers."""
 import json
+import os
 import re
+import sys
+from pathlib import Path
 
 from policy import (POLICY_PDF, PROJECT, Clause, make_chunks, parse_clauses,
                     read_policy, split_text)
+from rag import CHAT_MODEL, Answerer, explain, read_settings, search_policy
 from search import MIN_SCORE, Searcher
 
 
@@ -67,16 +71,59 @@ def equal_chunks(tokenizer, clean: bool) -> list[dict]:
             for piece in split_text(" ".join(text.split()), tokenizer)]
 
 
+# --- The explanations ----------------------------------------------------------
+
+def _cell(text: str) -> str:
+    return " ".join(text.split()).replace("|", "\\|")
+
+
+def explanation_report(entries: list[dict], search, generate, clauses: list[Clause]) -> str:
+    """Each question with what was shown and said, and a column to mark by hand."""
+    rows, shown = [], []
+    for number, entry in enumerate(entries, start=1):
+        found = search(entry["question"])
+        answer = explain(entry["question"], lambda _: found, generate)["answer"]
+        needed = ("not covered" if not entry["settled"]
+                  else "yes" if needed_found(entry, found, clauses) else "no")
+        ids = ", ".join(chunk["id"] for chunk in found) or "none"
+        rows.append(f"| {number} | {_cell(entry['question'])} | {needed} | {ids} | "
+                    f"{_cell(answer)} |  |")
+        shown += ["", f"## {number}. {entry['question']}"]
+        for chunk in search_policy(entry["question"], lambda _: found)["clauses"]:
+            shown += ["", f"**{chunk['id']}** · {chunk['section']} · page {chunk['page']}", ""]
+            if chunk["lead_in"]:
+                shown += [f"> *{chunk['lead_in']}*", ">"]
+            shown.append(f"> {chunk['text']}")
+    return "\n".join([
+        "# Explanations of the development questions", "",
+        f"Answer model: {CHAT_MODEL}. Search: one chunk per clause, nothing below {MIN_SCORE}.", "",
+        "| # | Question | Needed clause shown | Clauses shown | Explanation | Mark |",
+        "|---|---|---|---|---|---|", *rows, "", "# What was shown", *shown, ""])
+
+
+def write_explanations(entries: list[dict], search, clauses: list[Clause]) -> Path:
+    answerer = Answerer(read_settings(os.environ))
+    path = PROJECT / "docs" / "results" / "explanations.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(explanation_report(entries, search, answerer.generate, clauses),
+                    encoding="utf-8")
+    return path
+
+
 def main() -> None:
     from sentence_transformers import SentenceTransformer
 
     from rag import load_embedder
 
     current = load_embedder(threads=4)
-    newer = SentenceTransformer("BAAI/bge-small-en-v1.5", device="cpu")
     clauses = parse_clauses(read_policy(POLICY_PDF))
     entries = json.loads((PROJECT / "data" / "test_questions.json").read_text(encoding="utf-8"))
     by_clause = make_chunks(clauses, current.tokenizer)
+    if "--explain" in sys.argv[1:]:
+        searcher = Searcher(by_clause, current, MIN_SCORE)
+        print(f"Wrote {write_explanations(entries, searcher.search, clauses)}")
+        return
+    newer = SentenceTransformer("BAAI/bge-small-en-v1.5", device="cpu")
     raw = equal_chunks(current.tokenizer, False)
     cleaned = equal_chunks(current.tokenizer, True)
     limit = {"limit_rule": True}

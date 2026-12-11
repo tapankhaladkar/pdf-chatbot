@@ -162,8 +162,10 @@ def _pieces(clause_id: str, section: str, lead_in: str, text: str, page: int,
     room = min(CHUNK_TOKENS, SEARCH_TOKENS - _count(tokenizer, f"{section}. {lead_in}"))
     parts = [text] if _count(tokenizer, text) <= room else split_text(
         text, tokenizer, size=room, overlap=min(OVERLAP_TOKENS, room // 4))
-    return [{"id": clause_id, "section": section, "lead_in": lead_in, "text": part, "page": page}
-            for part in parts]
+    # A part is only for searching: what is shown and explained is the whole clause.
+    whole = {"whole": text} if len(parts) > 1 else {}
+    return [{"id": clause_id, "section": section, "lead_in": lead_in, "text": part, "page": page,
+             **whole} for part in parts]
 
 
 def make_chunks(clauses: list[Clause], tokenizer) -> list[dict]:

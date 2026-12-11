@@ -3,8 +3,9 @@ from collections import Counter
 
 import pytest
 
-from evaluate import needed_found, tally
+from evaluate import explanation_report, needed_found, tally
 from policy import POLICY_PDF, PROJECT, Clause, parse_clauses, read_policy
+from rag import UNKNOWN
 
 CLAUSES = [
     Clause("V.D.4", "Exclusions", "", "Water, moisture, mildew, or mold damage that results primarily", 163),
@@ -101,3 +102,17 @@ def test_tally_counts_found_and_refused():
     results = {"mold?": [{"id": "V.D.4"}], "gym?": [{"id": "V.D.4"}]}
     assert tally(entries, lambda question: results.get(question, []), CLAUSES) == {
         "found": 1, "settled": 2, "refused": 1, "uncovered": 2, "missed": ["quake?"]}
+
+
+def test_the_explanation_report_has_an_empty_mark_column():
+    entries = [{"question": "Is mold | damp covered?", "needed": ["V.D.4"], "settled": True},
+               {"question": "weather?", "needed": [], "settled": False}]
+    shown = {"id": "V.D.4", "section": "Exclusions", "lead_in": "We do not insure for:",
+             "text": "Mold damage.", "page": 163}
+    found = {"Is mold | damp covered?": [shown], "weather?": []}
+    text = explanation_report(entries, found.__getitem__, lambda q, chunks: "No,\nit is not.",
+                              CLAUSES)
+    assert "| 1 | Is mold \\| damp covered? | yes | V.D.4 | No, it is not. |  |" in text
+    assert f"| 2 | weather? | not covered | none | {UNKNOWN} |  |" in text
+    for expected in ["**V.D.4**", "page 163", "We do not insure for:", "Mold damage."]:
+        assert expected in text
