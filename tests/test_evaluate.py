@@ -3,7 +3,7 @@ from collections import Counter
 
 import pytest
 
-from evaluate import needed_found
+from evaluate import needed_found, tally
 from policy import POLICY_PDF, PROJECT, Clause, parse_clauses, read_policy
 
 CLAUSES = [
@@ -89,3 +89,15 @@ def test_no_question_is_in_both_sets():
     both = [e["question"].lower() for name in ("test_questions.json", "test_questions_heldout.json")
             for e in load(name)]
     assert len(both) == len(set(both))
+
+
+def test_tally_counts_found_and_refused():
+    entries = [
+        {"question": "mold?", "needed": ["V.D.4"], "settled": True},
+        {"question": "quake?", "needed": ["V.C"], "settled": True},
+        {"question": "weather?", "needed": [], "settled": False},
+        {"question": "gym?", "needed": [], "settled": False},
+    ]
+    results = {"mold?": [{"id": "V.D.4"}], "gym?": [{"id": "V.D.4"}]}
+    assert tally(entries, lambda question: results.get(question, []), CLAUSES) == {
+        "found": 1, "settled": 2, "refused": 1, "uncovered": 2, "missed": ["quake?"]}

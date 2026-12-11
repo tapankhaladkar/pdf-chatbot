@@ -1,0 +1,54 @@
+import numpy as np
+
+from search import Searcher
+
+
+class ScoreEmbedder:
+    """Stand-in for the search model: each text states how close it is to any question."""
+
+    def encode(self, texts, **kwargs):
+        def vector(text):
+            found = [float(word) for word in text.split() if word.replace(".", "").isdigit()]
+            return [found[-1] if found else 1.0, 0.0]
+        return np.array(vector(texts) if isinstance(texts, str) else [vector(t) for t in texts])
+
+
+def chunk(clause_id, score, section="Exclusions"):
+    return {"id": clause_id, "section": section, "lead_in": "", "page": 163, "text": f"clause {score}"}
+
+
+def ids(results):
+    return [result["id"] for result in results]
+
+
+def searcher(*chunks, min_score=0.0):
+    return Searcher(list(chunks), ScoreEmbedder(), min_score)
+
+
+def test_best_first_and_at_most_five():
+    scores = [0.2, 0.9, 0.5, 0.7, 0.3, 0.8, 0.6]
+    found = searcher(*[chunk(f"V.{n}", s) for n, s in enumerate(scores)]).search("question")
+    assert ids(found) == ["V.1", "V.5", "V.3", "V.6", "V.2"]
+
+
+def test_two_parts_of_one_clause_appear_once():
+    found = searcher(chunk("V.1", 0.9), chunk("V.1", 0.8), chunk("V.2", 0.7)).search("question")
+    assert ids(found) == ["V.1", "V.2"]
+    assert found[0]["text"] == "clause 0.9"  # the part that matched best
+
+
+def test_nothing_when_the_best_score_is_too_low():
+    assert searcher(chunk("V.1", 0.3), min_score=0.4).search("question") == []
+    # Once the best one passes, the others come with it.
+    assert ids(searcher(chunk("V.1", 0.5), chunk("V.2", 0.1), min_score=0.4).search("q")) == [
+        "V.1", "V.2"]
+
+
+def test_equal_sized_chunks_have_no_id_and_are_all_kept():
+    pieces = [{"page": 156, "text": "piece 0.9"}, {"page": 156, "text": "piece 0.8"}]
+    assert searcher(*pieces).search("question") == pieces
+
+
+def test_the_section_and_lead_in_are_searched_too():
+    clause = {"id": "V.1", "section": "Exclusions", "lead_in": "only 0.7", "page": 163, "text": "x"}
+    assert searcher(clause, min_score=0.6).search("question") == [clause]

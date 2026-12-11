@@ -1,7 +1,10 @@
 """Score the chatbot's search against questions with known answers."""
+import json
 import re
 
-from policy import Clause
+from policy import (POLICY_PDF, PROJECT, Clause, make_chunks, parse_clauses,
+                    read_policy, split_text)
+from search import Searcher
 
 
 def _normal(text: str) -> str:
@@ -38,3 +41,50 @@ def needed_found(entry: dict, results: list[dict], clauses: list[Clause]) -> boo
                 or (needed.startswith(got + ".") and got not in ids))
 
     return all(any(shows(result, needed) for result in results) for needed in entry["needed"])
+
+
+def tally(entries: list[dict], search, clauses: list[Clause]) -> dict:
+    """How many settled questions got every needed clause, and how many others got nothing."""
+    settled = [entry for entry in entries if entry["settled"]]
+    uncovered = [entry for entry in entries if not entry["settled"]]
+    missed = [entry["question"] for entry in settled
+              if not needed_found(entry, search(entry["question"]), clauses)]
+    return {
+        "found": len(settled) - len(missed),
+        "settled": len(settled),
+        "refused": sum(not search(entry["question"]) for entry in uncovered),
+        "uncovered": len(uncovered),
+        "missed": missed,
+    }
+
+
+# --- The steps ---------------------------------------------------------------
+
+def equal_chunks(tokenizer, clean: bool) -> list[dict]:
+    """The first version's way: each page cut into pieces of the same size."""
+    return [{"page": page, "text": piece}
+            for page, text in read_policy(POLICY_PDF, clean=clean)
+            for piece in split_text(" ".join(text.split()), tokenizer)]
+
+
+def main() -> None:
+    from rag import load_embedder
+
+    embedder = load_embedder(threads=4)
+    clauses = parse_clauses(read_policy(POLICY_PDF))
+    entries = json.loads((PROJECT / "data" / "test_questions.json").read_text(encoding="utf-8"))
+    by_clause = make_chunks(clauses, embedder.tokenizer)
+    steps = [
+        ("0  equal-sized chunks, text as extracted", equal_chunks(embedder.tokenizer, False)),
+        ("1  equal-sized chunks, cleaned text", equal_chunks(embedder.tokenizer, True)),
+        ("2  one chunk per clause, with its lead-in", by_clause),
+    ]
+    for name, chunks in steps:
+        result = tally(entries, Searcher(chunks, embedder, min_score=0).search, clauses)
+        print(f"{name:46} {result['found']:2} of {result['settled']}")
+        for question in result["missed"]:
+            print(f"     missed: {question}")
+
+
+if __name__ == "__main__":
+    main()
