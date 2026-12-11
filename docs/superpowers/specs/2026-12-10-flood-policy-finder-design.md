@@ -71,7 +71,7 @@ In plain words (AI, can be wrong):
 ```
 
 1. The clauses appear first. They come from search alone and use no GPU.
-2. The explanation appears under them on its own, with no button.
+2. The explanation appears only when the visitor presses a button, labelled "Explain in plain words (AI, may be wrong)".
 3. If the explanation fails because the free daily allowance is used up, the clauses stay
    and a short note says so in plain words.
 4. Clauses from "Property not insured" and "Exclusions" carry a warning mark.
@@ -92,8 +92,9 @@ Each question stands alone. There is no conversation memory.
 | B. AI answers first, better search | Least work | The visitor limit stops it, and a confident wrong "you're covered" is the worst possible mistake |
 | C. As B, with a larger model | Better wording | Same limit and risk, and more GPU per question |
 
-The explanation is automatic, not behind a button, so that it behaves like a chatbot. The
-rule that would reverse this is under "Targets".
+The explanation is behind a button. This was first designed as automatic; it changed on
+2026-12-11 after measuring (see "Targets"). A button also means searching never uses a GPU
+run, so a visitor with a small free allowance can search as much as they like.
 
 ## How it works
 
@@ -111,7 +112,8 @@ lead-in, a list item does not say whether it is covered or excluded.
 combined by rank. Up to five clauses are shown. One experiment is to always add the best
 clause from the two limiting sections when none made the list.
 
-**Explanation.** Qwen2.5-0.5B-Instruct, as now, is given the shown clauses with their
+**Explanation.** Qwen2.5-1.5B-Instruct (changed from 0.5B after measuring; 0.5B contradicted
+the policy on 11 of 22 settled questions, 1.5B on 5) is given the shown clauses with their
 section names. It is told to say what the clauses say, not to promise cover, and to say
 when they do not settle the question.
 
@@ -163,6 +165,8 @@ Set now, reported whatever the result:
 - At least 6 of the 8 uncovered questions refused. Held-out results are also shown alone.
 - **If 4 or more of the 34 explanations contradict the policy (over 1 in 10), the
   automatic explanation changes to a button**, or a larger model is tried and measured.
+  Result on the 22 development questions: 0.5B 11 contradict, 1.5B 5 contradict. Both a
+  button and the larger model were adopted. The held-out figure is reported as it comes.
 
 ## What changes in the repository
 
