@@ -1,7 +1,7 @@
 import pytest
 
-from rag import (SYSTEM_PROMPT, UNKNOWN, QuestionError, build_messages,
-                 clean_question, explain, search_policy)
+from rag import (EXPLAIN_FAILED, SYSTEM_PROMPT, UNKNOWN, ExplanationError, QuestionError,
+                 build_messages, clean_question, explain, looks_garbled, search_policy)
 
 
 def test_rejects_blank_and_long():
@@ -91,3 +91,44 @@ def test_blank_and_over_long_questions_are_refused_before_any_work():
 def test_any_form_of_the_refusal_becomes_the_exact_one(reply):
     # An invented sentence in front of a refusal is dropped with it.
     assert explain("Mold?", lambda q: CLAUSES, lambda q, c: reply) == {"answer": UNKNOWN}
+
+
+# Text the model really produced in the held-out run on a Mac, beginning with a real answer.
+GARBLED = [
+    "Under the terms of the actual amount of the difference of the amount of the amount of "
+    "the amount of the amount of the amount of the amount of the amount of the amount of the "
+    "amount of the amount of the actual amount of the amount",
+    "No, being intentional in causing a flood would disqualify the event from coverage under "
+    "this. par usingahn Res<html attending\u0447\u0443}}}'). Requirement\u65b0\u897f a",
+    "Clause 4. No. Covered by Clause 4. You may not be included in the flood. 4. 4. 4. 4. "
+    "Based on the house.",
+    "Your clothes, such as long as per covered. Covered. Covered. Covered. Covered. Covered.",
+]
+FINE = [
+    "No, your septic tank is excluded from coverage under Clause IV.8 because it falls under "
+    '"underground structures and equipment."',
+    "Under Clause II.C.2, \"Actual Cash Value\" refers to the cost to replace an insured item "
+    "of property at the time of loss, minus the value of its physical depreciation.",
+    UNKNOWN,
+    # A real answer that quotes the clause it is about repeats some of its words.
+    'No, the policy will not pay for the flood. According to Clause V.B, "Flood in Progress," '
+    "we will not pay for a loss caused by a flood that is a continuation of a flood that "
+    "existed prior to coverage becoming effective.",
+]
+
+
+@pytest.mark.parametrize("text", GARBLED)
+def test_broken_text_is_recognised(text):
+    assert looks_garbled(text)
+
+
+@pytest.mark.parametrize("text", FINE)
+def test_a_real_answer_is_not_mistaken_for_broken_text(text):
+    assert not looks_garbled(text)
+
+
+@pytest.mark.parametrize("text", GARBLED)
+def test_broken_text_is_never_shown_as_an_explanation(text):
+    with pytest.raises(ExplanationError) as caught:
+        explain("Mold?", lambda q: CLAUSES, lambda q, c: text)
+    assert str(caught.value) == EXPLAIN_FAILED

@@ -5,7 +5,7 @@ import pytest
 
 from evaluate import explanation_report, needed_found, report_path, tally
 from policy import POLICY_PDF, PROJECT, Clause, parse_clauses, read_policy
-from rag import CHAT_MODEL, UNKNOWN
+from rag import CHAT_MODEL, EXPLAIN_FAILED, UNKNOWN
 
 CLAUSES = [
     Clause("V.D.4", "Exclusions", "", "Water, moisture, mildew, or mold damage that results primarily", 163),
@@ -138,3 +138,10 @@ def test_the_held_out_report_is_kept_apart_from_the_development_one():
     assert text.startswith("# Explanations of the held-out questions")
     assert explanation_report([], lambda q: [], never, CLAUSES).startswith(
         "# Explanations of the development questions")
+
+
+def test_a_broken_explanation_is_recorded_not_hidden():
+    entries = [{"question": "Is mould covered?", "needed": ["V.D.4"], "settled": True}]
+    found = [{"id": "V.D.4", "section": "Exclusions", "lead_in": "", "text": "Mold.", "page": 163}]
+    text = explanation_report(entries, lambda q: found, lambda q, c: "the amount " * 30, CLAUSES)
+    assert f"{EXPLAIN_FAILED} (suppressed as broken text)" in text

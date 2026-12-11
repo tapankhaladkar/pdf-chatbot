@@ -4,7 +4,7 @@ import gradio as gr
 import pytest
 
 from app import build_demo, safe_call
-from rag import PROJECT, QUOTA_NOTE, QuestionError
+from rag import EXPLAIN_FAILED, PROJECT, QUOTA_NOTE, ExplanationError, QuestionError
 
 PAGE = " ".join((PROJECT / "static" / "index.html").read_text(encoding="utf-8").split())
 
@@ -41,6 +41,15 @@ def test_bad_question_becomes_a_visible_error():
 
     with pytest.raises(gr.Error, match="Please enter a question."):
         safe_call(respond, "")
+
+
+def test_a_broken_explanation_becomes_a_visible_note():
+    def explain(question):
+        raise ExplanationError(EXPLAIN_FAILED)
+
+    with pytest.raises(gr.Error) as caught:
+        safe_call(explain, "Is mould covered?")
+    assert caught.value.message == EXPLAIN_FAILED
 
 
 def test_other_value_errors_are_not_shown_to_visitors():

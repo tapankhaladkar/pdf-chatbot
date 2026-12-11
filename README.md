@@ -50,10 +50,12 @@ means not tuned on, not blind. Every figure below is in
 | At least 6 of 8 uncovered questions refused | 6 | yes, just |
 | Fewer than 4 of 34 explanations contradict the policy | 6 | no |
 
-On the held-out questions 5 of 12 explanations also came out as garbled text. That never
-happened on the 54 development explanations. Two questions run again alone gave a clean
-answer, so it looks tied to the long run on a Mac's GPU, but I have not shown that, and I
-do not know whether it can happen on the Space.
+On the held-out questions 6 of 15 explanations also came out as garbled text. That never
+happened on the 54 development explanations. Run again in a new process, the same six
+questions gave clean answers, and the Mac was short of memory at the time, so I suspect its
+GPU under pressure, but I have not shown that, and I do not know whether it can happen on
+the Space. The page now replaces any explanation that looks broken with a short note and
+keeps the clauses.
 
 ## What I learned
 
@@ -72,7 +74,8 @@ do not know whether it can happen on the Space.
 ## Limits
 
 - It does not say whether a claim will be paid, and cannot. It finds and explains words.
-- The explanation is wrong about one time in four on my questions, and is sometimes garbled.
+- The explanation is wrong about one time in four on my questions. It was sometimes garbled in
+  one run on a Mac; a filter now catches that, but its cause is not established.
 - Questions the policy does not cover are refused mostly by the model, not by search: search
   alone refused only 2 of 8.
 - Anonymous visitors on Hugging Face's free GPU get only a few explanations. When it runs

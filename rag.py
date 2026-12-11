@@ -1,5 +1,6 @@
 """The chatbot's logic: settings, the question, and the explanation model."""
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -169,6 +170,23 @@ class Answerer:
         return run_model(self.prompt(question, sources))
 
 
+class ExplanationError(Exception):
+    """The model wrote something unusable. Its message is safe to show a visitor."""
+
+
+def looks_garbled(text: str) -> bool:
+    """Broken text: a wall of repeated words, a word said four times running, or characters
+    that no English answer about this policy contains. A model run on a Mac's GPU once
+    produced such text for a few questions; an answer that quotes its clause repeats a few
+    words, which is why the share of different words has to be very low."""
+    words = text.lower().split()
+    different = len(set(words)) / len(words) if words else 1
+    plain = [word.strip(".,;:!?\"'()") for word in words]
+    run = any(len(set(plain[i:i + 4])) == 1 for i in range(len(plain) - 3))
+    foreign = re.search("[\u3000-\u9fff\uac00-\ud7af\ufffd]", text)
+    return bool(foreign) or run or (len(words) >= 20 and different < 0.35)
+
+
 def _shown(chunk: dict) -> dict:
     """A matching part of a long clause stands for the whole clause."""
     chunk = dict(chunk)
@@ -190,4 +208,6 @@ def explain(question: str, search, generate) -> dict:
     # The model often shortens the refusal, or adds to it. Say it one way.
     if not answer or UNKNOWN.split(".")[0] in answer:
         answer = UNKNOWN
+    if looks_garbled(answer):
+        raise ExplanationError(EXPLAIN_FAILED)
     return {"answer": answer}

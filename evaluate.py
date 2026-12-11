@@ -7,7 +7,8 @@ from pathlib import Path
 
 from policy import (POLICY_PDF, PROJECT, Clause, make_chunks, parse_clauses,
                     read_policy, split_text)
-from rag import CHAT_MODEL, Answerer, explain, read_settings, search_policy
+from rag import (CHAT_MODEL, EXPLAIN_FAILED, Answerer, ExplanationError, explain, read_settings,
+                 search_policy)
 from search import MIN_SCORE, Searcher
 
 
@@ -83,7 +84,10 @@ def explanation_report(entries: list[dict], search, generate, clauses: list[Clau
     rows, shown = [], []
     for number, entry in enumerate(entries, start=1):
         found = search(entry["question"])
-        answer = explain(entry["question"], lambda _: found, generate)["answer"]
+        try:
+            answer = explain(entry["question"], lambda _: found, generate)["answer"]
+        except ExplanationError:
+            answer = f"{EXPLAIN_FAILED} (suppressed as broken text)"
         needed = ("not covered" if not entry["settled"]
                   else "yes" if needed_found(entry, found, clauses) else "no")
         ids = ", ".join(chunk["id"] for chunk in found) or "none"

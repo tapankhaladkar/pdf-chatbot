@@ -10,8 +10,8 @@ import sys
 import gradio as gr
 
 from policy import make_chunks, parse_clauses, read_policy
-from rag import (EXPLAIN_FAILED, PROJECT, QUOTA_NOTE, Answerer, QuestionError, explain,
-                 load_embedder, read_settings, search_policy)
+from rag import (EXPLAIN_FAILED, PROJECT, QUOTA_NOTE, Answerer, ExplanationError, QuestionError,
+                 explain, load_embedder, read_settings, search_policy)
 from search import Searcher
 
 # Hides Gradio's own layout so that only the website shows.
@@ -26,7 +26,7 @@ def safe_call(function, question: str) -> dict:
     """Let a visitor read why a question failed, and nothing that might expose internals."""
     try:
         return function(question)
-    except QuestionError as error:
+    except (QuestionError, ExplanationError) as error:
         raise gr.Error(str(error)) from error
     except Exception as error:
         # Hugging Face's `spaces` library reports a failed or refused GPU run with its own

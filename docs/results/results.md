@@ -53,13 +53,22 @@ Hugging Face Space is not measured yet.
 
 Search missed: frozen pipes, a deliberate flood, a boat, the cost of meeting floodplain rules.
 
-**The garbled text.** Five of the 12 explanations, and one of the 3 uncovered, came out as
-repeated words or broken text (see `explanations-heldout.md`). None of the 54 development
-explanations did. Afterwards two of the held-out questions were run again on their own: "What
-does actual cash value mean?" gave a clean, correct sentence (it had been garbled), and the
-boat question gave the same answer as before. So the cause is not the question. It happened
-only in the long evaluation run on the Mac's GPU; whether it can happen on the Space is
-unknown. The recorded run stays as it is.
+**The garbled text.** Six of the 15 held-out explanations (five of the 12 settled, one of the 3
+uncovered) came out as repeated words or broken text (see `explanations-heldout.md`). None
+of the 54 development explanations did. Afterwards, all six questions were run again in a new
+process, in the same order: every one gave a clean answer, and two held-out questions run
+alone earlier did too. So the question is not the cause, and the fault did not come back.
+During those re-runs the Mac was short of memory: 12.8 of 14 GB of swap in use, the
+program's own memory almost all swapped out, and one answer took 639 seconds. The most
+likely cause is therefore the Apple GPU working under that pressure, but I have not shown
+it, and I do not know whether it can happen on the Space. The recorded run stays as it is.
+
+**What was done about it.** `rag.looks_garbled` spots such text (a wall of repeated words, a
+word said four times running, or Chinese, Korean or replacement characters), and the
+explanation is then replaced by "The AI explanation failed. The clauses above are the policy's
+own words." Run over all 69 recorded explanations it flags exactly those six and none of the
+54 development ones. It was written after seeing the six, so that match is not evidence that
+it will catch every future case. It hides the symptom; it does not explain the cause.
 
 ## Targets set before building
 
