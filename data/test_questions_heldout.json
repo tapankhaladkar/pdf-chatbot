@@ -1,0 +1,17 @@
+[
+  {"question": "I bought the policy while the river was already flooding. Will it pay for that flood?", "needed": ["V.B"], "settled": true},
+  {"question": "My pipes froze and burst. Is that damage covered?", "needed": ["V.D.2"], "settled": true},
+  {"question": "If someone in my family floods the house on purpose, is it covered?", "needed": ["V.D.9"], "settled": true},
+  {"question": "Will it pay to test the house for pollutants after a flood?", "needed": ["V.F"], "settled": true},
+  {"question": "Is my boat covered?", "needed": ["IV.13"], "settled": true},
+  {"question": "Is my septic tank covered?", "needed": ["IV.8"], "settled": true},
+  {"question": "Which of my belongings are covered if they are in the basement?", "needed": ["III.B.5"], "settled": true},
+  {"question": "How much will it pay to meet floodplain rules when I rebuild?", "needed": ["III.D.2"], "settled": true},
+  {"question": "What does actual cash value mean?", "needed": ["II.C.2"], "settled": true},
+  {"question": "Is the deductible taken off what I spend on sandbags?", "needed": ["VI.C"], "settled": true},
+  {"question": "We disagree about how much the damage is worth. What can I do?", "needed": ["VII.M"], "settled": true},
+  {"question": "Can the insurer cancel my policy after I sell the house?", "needed": ["VIII.D.2"], "settled": true},
+  {"question": "What is the weather forecast for tomorrow?", "needed": [], "settled": false},
+  {"question": "How do I cancel my gym membership?", "needed": [], "settled": false},
+  {"question": "How long do I have to claim on my travel insurance?", "needed": [], "settled": false}
+]

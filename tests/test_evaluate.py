@@ -1,0 +1,91 @@
+import json
+from collections import Counter
+
+import pytest
+
+from evaluate import needed_found
+from policy import POLICY_PDF, PROJECT, Clause, parse_clauses, read_policy
+
+CLAUSES = [
+    Clause("V.D.4", "Exclusions", "", "Water, moisture, mildew, or mold damage that results primarily", 163),
+    Clause("V.C.1", "Exclusions", "We do not insure for loss caused directly by earth movement", "Earthquake;", 163),
+    Clause("VII.M", "General Conditions", "", "Appraisal If you and we fail to agree on value", 167),
+    Clause("VII.M.1", "General Conditions", "Each party will:", "Pay its own appraiser; and", 167),
+]
+
+
+def found(needed, *result_ids):
+    return needed_found({"needed": needed}, [{"id": i} for i in result_ids], CLAUSES)
+
+
+def test_same_child_or_parent_id_counts():
+    assert found(["V.D.4"], "V.D.4")
+    assert found(["V.C"], "V.C.1")
+    assert found(["V.C.1"], "V.C")  # a short lettered part is shown whole
+
+
+def test_a_similar_looking_id_does_not_count():
+    assert not found(["V.D.4"], "V.D.40")
+
+
+def test_a_long_introduction_does_not_stand_for_its_items():
+    assert not found(["VII.M.1"], "VII.M")
+
+
+def test_every_needed_clause_must_be_shown():
+    assert not found(["V.D.4", "V.C"], "V.D.4")
+    assert found(["V.D.4", "V.C"], "V.C", "V.D.4")
+
+
+def test_a_result_without_an_id_counts_by_the_clause_opening_words():
+    split = {"text": "... 4. Water, moisture, mil -dew, or mold damage that results primarily from"}
+    assert needed_found({"needed": ["V.D.4"]}, [split], CLAUSES)
+    assert needed_found({"needed": ["V.C"]},
+                        [{"text": "C. We do not insure for loss caused directly by earth movement"}], CLAUSES)
+    assert not needed_found({"needed": ["V.D.4"]}, [{"text": "mold damage is mentioned"}], CLAUSES)
+
+
+# --- The question files -----------------------------------------------------
+
+def load(name):
+    return json.loads((PROJECT / "data" / name).read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def ids():
+    return [clause.id for clause in parse_clauses(read_policy(POLICY_PDF))]
+
+
+def by_section(entries):
+    sections = Counter(e["needed"][0].split(".")[0] for e in entries if e["settled"])
+    sections["VII or VIII"] = sections.pop("VII", 0) + sections.pop("VIII", 0)
+    return sections
+
+
+@pytest.mark.parametrize("name", ["test_questions.json", "test_questions_heldout.json"])
+def test_every_needed_clause_exists(name, ids):
+    for entry in load(name):
+        assert bool(entry["needed"]) == entry["settled"], entry
+        for needed in entry["needed"]:
+            assert any(i == needed or i.startswith(needed + ".") for i in ids), (needed, entry)
+
+
+def test_development_set_covers_the_sections():
+    entries = load("test_questions.json")
+    sections = by_section(entries)
+    assert sum(e["settled"] for e in entries) == 22
+    assert sum(not e["settled"] for e in entries) == 5
+    for section, least in [("V", 8), ("IV", 4), ("III", 4), ("II", 2), ("VI", 1), ("VII or VIII", 3)]:
+        assert sections[section] >= least, section
+
+
+def test_held_out_set_covers_the_sections():
+    entries = load("test_questions_heldout.json")
+    assert sum(not e["settled"] for e in entries) == 3
+    assert by_section(entries) == {"V": 4, "IV": 2, "III": 2, "II": 1, "VI": 1, "VII or VIII": 2}
+
+
+def test_no_question_is_in_both_sets():
+    both = [e["question"].lower() for name in ("test_questions.json", "test_questions_heldout.json")
+            for e in load(name)]
+    assert len(both) == len(set(both))
