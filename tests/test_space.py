@@ -102,8 +102,8 @@ def test_run_model_uses_the_loaded_model(monkeypatch):
 # --- The folder that is uploaded -------------------------------------------
 
 EXPECTED = [
-    "README.md", "app.py", "data/LICENSE-guide.md", "data/guide.pdf",
-    "rag.py", "requirements.txt", "static/index.html",
+    "README.md", "app.py", "data/NOTICE-policy.md", "data/policy.pdf", "policy.py",
+    "rag.py", "requirements.txt", "search.py", "static/index.html",
 ]
 
 
@@ -157,7 +157,7 @@ def test_folder_must_start_empty(tmp_path):
 
 def test_real_project_folder(tmp_path):
     assert build_space_folder(tmp_path / "upload") == EXPECTED
-    assert (tmp_path / "upload" / "data" / "guide.pdf").read_bytes() == (PROJECT / "data" / "guide.pdf").read_bytes()
+    assert (tmp_path / "upload" / "data" / "policy.pdf").read_bytes() == (PROJECT / "data" / "policy.pdf").read_bytes()
     for path in (tmp_path / "upload").rglob("*"):
         if path.is_file() and path.suffix != ".pdf":
             text = path.read_text(encoding="utf-8")
@@ -178,21 +178,29 @@ def test_space_header():
     assert header["sdk_version"] == "5.49.1"
     assert str(header["python_version"]).startswith("3.12")
     assert header["app_file"] == "app.py"
-    assert header["title"] == "Writer Guide Chat (unofficial demo)"
+    assert header["title"] == "Flood Policy Finder (unofficial demo)"
+    assert len(header["short_description"]) <= 60
 
 
-def test_space_page_credits_the_guide():
+def test_space_page_carries_the_disclaimers():
     _, body = space_readme()
     for required in [
         "Unofficial demo",
-        "not affiliated with LibreOffice or The Document Foundation",
-        "LibreOffice Documentation Team",
-        "https://creativecommons.org/licenses/by/4.0/",
-        "provided as is, without warranties",
-        "images removed",
+        "not affiliated with FEMA",
+        "Not advice",
+        "2024 edition",
+        "not your policy",
         "can be wrong",
     ]:
         assert required in body
+    for old in ["Writer", "LibreOffice"]:
+        assert old not in body
+
+
+def test_nothing_of_the_old_guide_is_left():
+    for old in ["data/guide.pdf", "data/LICENSE-guide.md"]:
+        assert not (PROJECT / old).exists()
+    assert not list((PROJECT / "docs" / "superpowers").glob("*/2026-12-08-*"))
 
 
 def test_space_requirements_are_the_project_pins_plus_spaces():

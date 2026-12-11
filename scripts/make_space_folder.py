@@ -16,10 +16,12 @@ FILES = {
     "README.md": "space/README.md",
     "requirements.txt": "space/requirements.txt",
     "app.py": "app.py",
+    "policy.py": "policy.py",
     "rag.py": "rag.py",
+    "search.py": "search.py",
     "static/index.html": "static/index.html",
-    "data/guide.pdf": "data/guide.pdf",
-    "data/LICENSE-guide.md": "data/LICENSE-guide.md",
+    "data/policy.pdf": "data/policy.pdf",
+    "data/NOTICE-policy.md": "data/NOTICE-policy.md",
 }
 
 
