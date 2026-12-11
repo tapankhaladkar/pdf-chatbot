@@ -1,6 +1,6 @@
 import numpy as np
 
-from search import Searcher
+from search import Keywords, Searcher, fuse
 
 
 class ScoreEmbedder:
@@ -52,3 +52,37 @@ def test_equal_sized_chunks_have_no_id_and_are_all_kept():
 def test_the_section_and_lead_in_are_searched_too():
     clause = {"id": "V.1", "section": "Exclusions", "lead_in": "only 0.7", "page": 163, "text": "x"}
     assert searcher(clause, min_score=0.6).search("question") == [clause]
+
+
+# --- Keyword search ----------------------------------------------------------
+
+def test_a_rare_word_outranks_common_ones():
+    scores = Keywords(["we will pay for the loss", "we will pay for sandbags",
+                       "we will pay for the damage"]).scores("Will we pay for sandbags?")
+    assert int(np.argmax(scores)) == 1
+
+
+def test_questions_without_words_score_nothing():
+    keywords = Keywords(["flood damage", "mold damage"])
+    for question in ["", "?!", "\U0001F30A"]:
+        assert keywords.scores(question).tolist() == [0.0, 0.0]
+
+
+def test_fusing_two_rankings():
+    assert fuse([[0, 1, 2], [2, 0, 1]])[0] == 0
+    assert sorted(fuse([[0, 1], [1, 2]])) == [0, 1, 2]
+
+
+def test_keywords_bring_up_a_clause_that_meaning_ranked_low():
+    meaning_only = [chunk(f"V.{n}", 0.9 - n / 10) for n in range(7)]
+    meaning_only[6]["text"] = "earthquake 0.3"
+    plain = Searcher(meaning_only, ScoreEmbedder(), 0.0)
+    both = Searcher(meaning_only, ScoreEmbedder(), 0.0, keywords=True)
+    assert "V.6" not in ids(plain.search("Is an earthquake covered?"))
+    assert "V.6" in ids(both.search("Is an earthquake covered?"))
+
+
+def test_keyword_search_still_refuses_on_a_low_meaning_score():
+    both = Searcher([chunk("V.1", 0.3)], ScoreEmbedder(), 0.4, keywords=True)
+    assert both.search("clause") == []
+    assert Searcher([chunk("V.1", 0.9)], ScoreEmbedder(), 0.4, keywords=True).search("?!")

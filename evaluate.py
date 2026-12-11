@@ -75,12 +75,14 @@ def main() -> None:
     entries = json.loads((PROJECT / "data" / "test_questions.json").read_text(encoding="utf-8"))
     by_clause = make_chunks(clauses, embedder.tokenizer)
     steps = [
-        ("0  equal-sized chunks, text as extracted", equal_chunks(embedder.tokenizer, False)),
-        ("1  equal-sized chunks, cleaned text", equal_chunks(embedder.tokenizer, True)),
-        ("2  one chunk per clause, with its lead-in", by_clause),
+        ("0  equal-sized chunks, text as extracted", equal_chunks(embedder.tokenizer, False), {}),
+        ("1  equal-sized chunks, cleaned text", equal_chunks(embedder.tokenizer, True), {}),
+        ("2  one chunk per clause, with its lead-in", by_clause, {}),
+        ("3  2 and keyword search", by_clause, {"keywords": True}),
     ]
-    for name, chunks in steps:
-        result = tally(entries, Searcher(chunks, embedder, min_score=0).search, clauses)
+    for name, chunks, options in steps:
+        searcher = Searcher(chunks, embedder, min_score=0, **options)
+        result = tally(entries, searcher.search, clauses)
         print(f"{name:46} {result['found']:2} of {result['settled']}")
         for question in result["missed"]:
             print(f"     missed: {question}")
