@@ -77,7 +77,8 @@ def _cell(text: str) -> str:
     return " ".join(text.split()).replace("|", "\\|")
 
 
-def explanation_report(entries: list[dict], search, generate, clauses: list[Clause]) -> str:
+def explanation_report(entries: list[dict], search, generate, clauses: list[Clause],
+                       model_name: str = CHAT_MODEL) -> str:
     """Each question with what was shown and said, and a column to mark by hand."""
     rows, shown = [], []
     for number, entry in enumerate(entries, start=1):
@@ -96,17 +97,24 @@ def explanation_report(entries: list[dict], search, generate, clauses: list[Clau
             shown.append(f"> {chunk['text']}")
     return "\n".join([
         "# Explanations of the development questions", "",
-        f"Answer model: {CHAT_MODEL}. Search: one chunk per clause, nothing below {MIN_SCORE}.", "",
+        f"Answer model: {model_name}. Search: one chunk per clause, nothing below {MIN_SCORE}.", "",
         "| # | Question | Needed clause shown | Clauses shown | Explanation | Mark |",
         "|---|---|---|---|---|---|", *rows, "", "# What was shown", *shown, ""])
 
 
-def write_explanations(entries: list[dict], search, clauses: list[Clause]) -> Path:
-    answerer = Answerer(read_settings(os.environ))
-    path = PROJECT / "docs" / "results" / "explanations.md"
+def report_path(model_name: str) -> Path:
+    """The chosen model's report, or one named after the model being tried."""
+    suffix = "" if model_name == CHAT_MODEL else "-" + model_name.split("/")[-1]
+    return PROJECT / "docs" / "results" / f"explanations{suffix}.md"
+
+
+def write_explanations(entries: list[dict], search, clauses: list[Clause],
+                       model_name: str) -> Path:
+    answerer = Answerer(read_settings(os.environ), model_name)
+    path = report_path(model_name)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(explanation_report(entries, search, answerer.generate, clauses),
-                    encoding="utf-8")
+    report = explanation_report(entries, search, answerer.generate, clauses, model_name)
+    path.write_text(report, encoding="utf-8")
     return path
 
 
@@ -120,8 +128,10 @@ def main() -> None:
     entries = json.loads((PROJECT / "data" / "test_questions.json").read_text(encoding="utf-8"))
     by_clause = make_chunks(clauses, current.tokenizer)
     if "--explain" in sys.argv[1:]:
+        # "--explain NAME" tries another answer model.
+        model_name = (sys.argv[1:] + [CHAT_MODEL])[sys.argv[1:].index("--explain") + 1]
         searcher = Searcher(by_clause, current, MIN_SCORE)
-        print(f"Wrote {write_explanations(entries, searcher.search, clauses)}")
+        print(f"Wrote {write_explanations(entries, searcher.search, clauses, model_name)}")
         return
     newer = SentenceTransformer("BAAI/bge-small-en-v1.5", device="cpu")
     raw = equal_chunks(current.tokenizer, False)

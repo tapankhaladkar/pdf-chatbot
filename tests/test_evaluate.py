@@ -3,9 +3,9 @@ from collections import Counter
 
 import pytest
 
-from evaluate import explanation_report, needed_found, tally
+from evaluate import explanation_report, needed_found, report_path, tally
 from policy import POLICY_PDF, PROJECT, Clause, parse_clauses, read_policy
-from rag import UNKNOWN
+from rag import CHAT_MODEL, UNKNOWN
 
 CLAUSES = [
     Clause("V.D.4", "Exclusions", "", "Water, moisture, mildew, or mold damage that results primarily", 163),
@@ -116,3 +116,15 @@ def test_the_explanation_report_has_an_empty_mark_column():
     assert f"| 2 | weather? | not covered | none | {UNKNOWN} |  |" in text
     for expected in ["**V.D.4**", "page 163", "We do not insure for:", "Mold damage."]:
         assert expected in text
+
+
+def test_another_model_gets_its_own_report():
+    assert report_path(CHAT_MODEL).name == "explanations.md"
+    other = "Qwen/Qwen2.5-1.5B-Instruct"
+    assert report_path(other).name == "explanations-Qwen2.5-1.5B-Instruct.md"
+    text = explanation_report([], lambda q: [], never, CLAUSES, other)
+    assert f"Answer model: {other}." in text
+
+
+def never(*args):
+    raise AssertionError("should not have been called")

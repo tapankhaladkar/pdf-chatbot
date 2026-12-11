@@ -236,14 +236,14 @@ def run_model(prompt: str) -> str:
 class Answerer:
     """The small language model that writes an answer from the passages."""
 
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, model_name: str = CHAT_MODEL):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         torch.set_num_threads(settings.threads)
-        self.tokenizer = AutoTokenizer.from_pretrained(CHAT_MODEL)
+        self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         precision = torch.float32 if settings.device == "cpu" else torch.float16
-        self.model = AutoModelForCausalLM.from_pretrained(CHAT_MODEL, dtype=precision)
+        self.model = AutoModelForCausalLM.from_pretrained(model_name, dtype=precision)
         # On a Space this happens here, at start-up, not inside the GPU function.
         self.model.to(settings.device).eval()
         # run_model reads the model from here, not from this object, so the last
