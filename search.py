@@ -59,6 +59,23 @@ def _best_first(scores: np.ndarray) -> list[int]:
     return [int(i) for i in np.argsort(-scores, kind="stable")]
 
 
+# The policy is American. A visitor may write the British spelling, which means the same
+# to a person and almost nothing to the search model.
+_SPELLINGS = {"mould": "mold", "moulds": "molds", "mouldy": "moldy", "jewellery": "jewelry",
+              "storey": "story", "storeys": "stories"}
+
+
+def us_spelling(text: str) -> str:
+    """The question with whole British words swapped for the policy's spelling."""
+    def swap(match: re.Match) -> str:
+        word = match.group()
+        new = _SPELLINGS.get(word.lower(), word)
+        if new == word:
+            return word
+        return new.upper() if word.isupper() else new.capitalize() if word[0].isupper() else new
+    return re.sub(r"[A-Za-z]+", swap, text)
+
+
 class Searcher:
     """Turns every chunk into a vector once, then compares each question with them."""
 
@@ -80,7 +97,7 @@ class Searcher:
 
         With `limit_rule`, one of them is always a clause that takes cover away.
         """
-        scores = self.vectors @ self._embed(question)
+        scores = self.vectors @ self._embed(us_spelling(question))
         order = _best_first(scores)
         # Only the meaning score decides whether anything is close enough to show.
         if not order or scores[order[0]] < self.min_score:

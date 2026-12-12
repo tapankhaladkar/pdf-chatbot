@@ -144,7 +144,7 @@ def run_model(prompt: str) -> str:
 
 
 class Answerer:
-    """The small language model that writes an answer from the passages."""
+    """The small language model that explains the clauses."""
 
     def __init__(self, settings: Settings, model_name: str = CHAT_MODEL):
         import torch
@@ -182,9 +182,12 @@ def looks_garbled(text: str) -> bool:
     words = text.lower().split()
     different = len(set(words)) / len(words) if words else 1
     plain = [word.strip(".,;:!?\"'()") for word in words]
-    run = any(len(set(plain[i:i + 4])) == 1 for i in range(len(plain) - 3))
-    foreign = re.search("[\u3000-\u9fff\uac00-\ud7af\ufffd]", text)
-    return bool(foreign) or run or (len(words) >= 20 and different < 0.35)
+    # A group of one to four words said four times running ("4. 4. 4. 4.", "of the of the ...").
+    loop = any(all(plain[i:i + k] == plain[i + k * m:i + k * (m + 1)] for m in (1, 2, 3))
+               for k in range(1, 5) for i in range(len(plain) - 4 * k + 1))
+    # Anything from Greek to Arabic, Chinese, Japanese or Korean, or a replacement character.
+    foreign = re.search("[\u0370-\u06ff\u3000-\u9fff\uac00-\ud7af\ufffd]", text)
+    return bool(foreign) or loop or (len(words) >= 20 and different < 0.35)
 
 
 def _shown(chunk: dict) -> dict:
@@ -206,7 +209,7 @@ def explain(question: str, search, generate) -> dict:
     clauses = search_policy(question, search)["clauses"]
     answer = generate(question, clauses).strip() if clauses else ""
     # The model often shortens the refusal, or adds to it. Say it one way.
-    if not answer or UNKNOWN.split(".")[0] in answer:
+    if not answer or UNKNOWN.split(".")[0] in answer.replace("\u2019", "'"):
         answer = UNKNOWN
     if looks_garbled(answer):
         raise ExplanationError(EXPLAIN_FAILED)

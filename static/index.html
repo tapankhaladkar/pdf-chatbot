@@ -84,6 +84,8 @@ const explainButton = document.querySelector('#explain');
 // The question the shown clauses answer. The explanation is for this one, not for
 // whatever is typed in the box afterwards.
 let asked = '';
+// Counts searches, so that an explanation that arrives late is not put under new clauses.
+let searchNumber = 0;
 
 // textContent shows text exactly as written; it is never run as HTML.
 function element(tag, text, className = '') {
@@ -140,6 +142,7 @@ form.addEventListener('submit', async event => {
   const question = input.value.trim();
   if (!question || send.disabled) return;
   send.disabled = true;
+  searchNumber += 1;
   results.replaceChildren();
   plain.replaceChildren();
   explainButton.hidden = true;
@@ -161,19 +164,23 @@ form.addEventListener('submit', async event => {
 
 explainButton.addEventListener('click', async () => {
   if (explainButton.disabled) return;
+  const forSearch = searchNumber;
   explainButton.disabled = true;
   plain.replaceChildren();
   status.textContent = 'Writing the explanation… this can take a little while.';
   try {
     const client = await connect();
     const { answer } = (await client.predict('/explain', [asked])).data[0];
-    plain.append(element('div', answer, 'card plain'));
-    plain.firstChild.prepend(element('div', 'In plain words (AI, can be wrong)', 'meta'));
+    if (forSearch !== searchNumber) return; // new clauses are on screen now
+    const card = element('div', answer, 'card plain');
+    card.prepend(element('div', 'In plain words (AI, can be wrong)', 'meta'));
+    plain.append(card);
   } catch (error) {
     // The clauses stay on screen; only this note is added.
-    plain.append(element('div', await failure(error), 'card error'));
+    const message = await failure(error);
+    if (forSearch === searchNumber) plain.append(element('div', message, 'card error'));
   } finally {
-    status.textContent = '';
+    if (forSearch === searchNumber) status.textContent = '';
     explainButton.disabled = false;
   }
 });

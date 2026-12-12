@@ -33,6 +33,7 @@ means not tuned on, not blind. Every figure below is in
 | Plus keyword search (BM25) | 16 | no |
 | With the bge-small-en-v1.5 search model | 17 | no |
 | Plus "always show a limiting clause" | 16 | no |
+| Both of those two together | 18 | no (one question of 22 is noise) |
 
 **Explanation** (22 development questions, marked by me against the policy)
 
@@ -74,8 +75,12 @@ keeps the clauses.
 ## Limits
 
 - It does not say whether a claim will be paid, and cannot. It finds and explains words.
-- The explanation is wrong about one time in four on my questions. It was sometimes garbled in
-  one run on a Mac; a filter now catches that, but its cause is not established.
+- The explanation contradicted the policy on 6 of my 34 questions, and 5 more came out unusable
+  in one run on a Mac. A filter now catches broken text, but its cause is not established.
+- Everyday words the policy never uses ("rent", "car", "hotel") often find unrelated clauses:
+  search only checks that the best match is close, so the other four can be anything. British
+  spellings of "mould", "jewellery" and "storey" are mapped to the policy's, other differences
+  are not.
 - Questions the policy does not cover are refused mostly by the model, not by search: search
   alone refused only 2 of 8.
 - Anonymous visitors on Hugging Face's free GPU get only a few explanations. When it runs
@@ -113,7 +118,7 @@ Mac's GPU; leave it out to use the CPU, which is slower. Other commands:
 `evaluate.py` prints the search steps; `--explain [MODEL]` writes the explanation report for
 the development questions, and `--held-out` runs the held-out ones (once, please).
 `python scripts/make_space_folder.py` copies exactly the nine files a Hugging Face Space
-needs into `dist/space`.
+needs into `dist/space`, which must be new or empty (delete an old one first).
 
 ## The first version
 

@@ -29,12 +29,19 @@ def safe_call(function, question: str) -> dict:
     except (QuestionError, ExplanationError) as error:
         raise gr.Error(str(error)) from error
     except Exception as error:
-        # Hugging Face's `spaces` library reports a failed or refused GPU run with its own
-        # exception type. A used-up allowance has a plain note; anything else a general one.
+        # Hugging Face reports a refused or failed GPU run with its own exception type, or
+        # with a plain Gradio error. A used-up allowance has a plain note; a failed run
+        # (a timeout, say) a general one; anything else stays hidden.
         if type(error).__module__.split(".")[0] == "spaces":
-            used_up = any(word in str(error).lower() for word in ("quota", "limit"))
-            raise gr.Error(QUOTA_NOTE if used_up else EXPLAIN_FAILED) from error
+            raise gr.Error(QUOTA_NOTE if _used_up(error) else EXPLAIN_FAILED) from error
+        if isinstance(error, gr.Error) and _used_up(error):
+            raise gr.Error(QUOTA_NOTE) from error
         raise
+
+
+def _used_up(error: Exception) -> bool:
+    text = str(error).lower()
+    return "exceeded" in text and ("quota" in text or "limit" in text)
 
 
 def build_demo(search, explain, website: str) -> gr.Blocks:

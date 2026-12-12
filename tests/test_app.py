@@ -82,6 +82,21 @@ def test_a_used_up_allowance_becomes_the_quota_note(text):
     assert caught.value.message == QUOTA_NOTE
 
 
+def test_a_used_up_allowance_reported_as_a_plain_gradio_error_gets_the_note_too():
+    def respond(question):
+        raise gr.Error("You have exceeded your ZeroGPU runs limit. <a href='x'>Sign in</a>")
+
+    with pytest.raises(gr.Error) as caught:
+        safe_call(respond, "Is mould covered?")
+    assert caught.value.message == QUOTA_NOTE
+
+
+def test_a_gpu_time_limit_is_not_called_a_used_up_allowance():
+    with pytest.raises(gr.Error) as caught:
+        safe_call(spaces_error("The task ran past its duration limit."), "Is mould covered?")
+    assert caught.value.message != QUOTA_NOTE
+
+
 def test_any_other_gpu_failure_says_the_explanation_failed():
     with pytest.raises(gr.Error) as caught:
         safe_call(spaces_error("worker died"), "Is mould covered?")
@@ -112,3 +127,11 @@ def test_links_open_outside_the_frame():
     links = re.findall(r"<a [^>]*>", PAGE)
     assert links
     assert all('target="_blank"' in link and 'rel="noopener"' in link for link in links)
+
+
+def test_an_old_explanation_never_lands_under_new_clauses():
+    # A reply that arrives after a newer search has drawn its clauses is dropped.
+    assert "let searchNumber = 0;" in PAGE
+    assert "const forSearch = searchNumber;" in PAGE
+    assert "forSearch !== searchNumber" in PAGE  # after the reply
+    assert PAGE.count("forSearch === searchNumber") >= 2  # the failure note and the status line

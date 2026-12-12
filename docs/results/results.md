@@ -70,6 +70,14 @@ own words." Run over all 69 recorded explanations it flags exactly those six and
 54 development ones. It was written after seeing the six, so that match is not evidence that
 it will catch every future case. It hides the symptom; it does not explain the cause.
 
+## Changes after the held-out run
+
+After review, British spellings in a question (mould, jewellery, storey) are swapped for the policy's
+American ones before searching, because "Does the policy cover mould damage?" found nothing useful.
+Search was run again on both sets afterwards: 17 of 22 and 8 of 12, refusing 1 of 5 and 1 of 3, the same
+as before. None of the held-out questions contains one of those words, so its result cannot have
+changed for that reason.
+
 ## Targets set before building
 
 | Target | Result | Met? |

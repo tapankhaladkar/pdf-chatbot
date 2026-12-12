@@ -103,6 +103,8 @@ GARBLED = [
     "Clause 4. No. Covered by Clause 4. You may not be included in the flood. 4. 4. 4. 4. "
     "Based on the house.",
     "Your clothes, such as long as per covered. Covered. Covered. Covered. Covered. Covered.",
+    "No, \u043d\u0443\u0436\u043d\u043e the clause \u043e\u043f\u044f\u0442\u044c says so.",  # another script
+    "The policy of the policy of the policy of the policy of the policy covers it.",  # two-word loop
 ]
 FINE = [
     "No, your septic tank is excluded from coverage under Clause IV.8 because it falls under "
@@ -132,3 +134,8 @@ def test_broken_text_is_never_shown_as_an_explanation(text):
     with pytest.raises(ExplanationError) as caught:
         explain("Mold?", lambda q: CLAUSES, lambda q, c: text)
     assert str(caught.value) == EXPLAIN_FAILED
+
+
+def test_a_curly_apostrophe_still_counts_as_the_refusal():
+    reply = "Premiums change. I couldn\u2019t find that in the policy."
+    assert explain("Mold?", lambda q: CLAUSES, lambda q, c: reply) == {"answer": UNKNOWN}

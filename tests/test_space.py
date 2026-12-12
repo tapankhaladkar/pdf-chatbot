@@ -9,7 +9,7 @@ from app import server_name
 from rag import PROJECT, gpu_task, read_settings
 from scripts.make_space_folder import FILES, build_space_folder
 
-SPACE = {"SPACE_ID": "someone/writer-guide-chat-demo"}
+SPACE = {"SPACE_ID": "someone/flood-policy-finder"}
 
 
 # --- Settings on a Space and on this Mac -----------------------------------

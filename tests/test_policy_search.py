@@ -109,3 +109,37 @@ def test_results_with_a_limiting_clause_are_unchanged():
 def test_sections_six_to_eight_are_not_limiting():
     found = limited(("VI.A", 0.9), ("VII.A", 0.8), ("VIII.A", 0.7), ("V.1", 0.1)).search("q")
     assert ids(found) == ["VI.A", "VII.A", "VIII.A", "V.1"]  # fewer than five: added
+
+
+class RecordingEmbedder(ScoreEmbedder):
+    def __init__(self):
+        self.asked = []
+
+    def encode(self, texts, **kwargs):
+        if isinstance(texts, str):
+            self.asked.append(texts)
+        return super().encode(texts, **kwargs)
+
+
+def test_british_spellings_are_searched_as_the_policys_american_ones():
+    embedder = RecordingEmbedder()
+    Searcher([chunk("V.1", 0.9)], embedder, 0.0).search("Is MOULDY wall damage from a two-storey house, or my Jewellery, covered?")
+    assert embedder.asked == ["Is MOLDY wall damage from a two-story house, or my Jewelry, covered?"]
+
+
+def test_the_question_shown_to_the_visitor_is_not_rewritten():
+    from search import us_spelling
+    assert us_spelling("Mould, mould.") == "Mold, mold."
+    assert us_spelling("Mouldings") == "Mouldings"  # whole words only
+
+
+def test_the_specs_own_example_with_a_british_spelling_finds_the_mold_clause():
+    # Uses the real search model and the real policy, so it also guards the whole search.
+    from policy import POLICY_PDF, make_chunks, parse_clauses, read_policy
+    from rag import load_embedder
+    from search import MIN_SCORE
+
+    embedder = load_embedder(threads=1)
+    chunks = make_chunks(parse_clauses(read_policy(POLICY_PDF)), embedder.tokenizer)
+    found = Searcher(chunks, embedder, MIN_SCORE).search("Does the policy cover mould damage?")
+    assert "V.D.4" in ids(found)
